@@ -15,6 +15,9 @@
   .bogenwahl { margin-bottom: var(--space-2) !important; }
   .bogenlinks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0 0 var(--space-6); font-size: 14px; }
   .bogenlinks a { color: var(--brand); font-weight: 700; }
+  .bogenlinks a[hidden] { display: none; }
+  .bogenlinks a.knopf { color: var(--on-brand); font-size: 16px; }
+  .keinbogen { margin: 0 0 var(--space-2); color: var(--ink-muted); }
   .beendet { max-width: 560px; margin: 20vh auto; text-align: center; padding: var(--space-6); }
   .beendet img { width: 96px; }
   .beendet h1 { margin: var(--space-6) 0 var(--space-3); font-size: 40px; line-height: 46px; }
@@ -77,8 +80,9 @@
         <datalist id="kursliste"></datalist>
 
         <label class="feld" for="bogen">Fragebogen</label>
+        <p id="keinBogen" class="keinbogen" hidden>Noch kein Fragebogen da. Leg zuerst einen an.</p>
         <select id="bogen" class="bogenwahl"></select>
-        <div class="bogenlinks"><a id="bearbeiten" href="/editor">Bearbeiten</a><a href="/editor">Neuen Fragebogen erstellen</a></div>
+        <div class="bogenlinks"><a id="bearbeiten" href="/editor">Bearbeiten</a><a id="vorlage" href="/editor">Als Vorlage nutzen</a><a id="neuerBogen" href="/editor">Neuen Fragebogen erstellen</a></div>
 
         <label class="check">
           <input type="checkbox" id="neu">
@@ -126,16 +130,20 @@
   function render() {
     const sel = $("#bogen");
     sel.replaceChildren(...setup.frageboegen.map(b => el("option", {
-      value: b.ID, textContent: `${b.Name} · ${b.Fragen} Fragen${b.Eigen ? " · eigener" : ""}`
+      value: b.ID, textContent: `${b.Name} · ${b.Fragen} ${b.Fragen === 1 ? "Frage" : "Fragen"}`
     })));
     const gewuenscht = new URLSearchParams(location.search).get("bogen") || localStorage.getItem("dicite-bogen");
     if (gewuenscht && setup.frageboegen.some(b => b.ID === gewuenscht)) sel.value = gewuenscht;
+    const leer = !setup.frageboegen.length;
+    $("#keinBogen").hidden = !leer;
+    sel.hidden = leer;
+    $("#bearbeiten").hidden = $("#vorlage").hidden = leer;
+    $("#starten").disabled = leer;
+    if (leer) $("#neuerBogen").className = "knopf";
     const bearbeiten = () => {
-      const b = setup.frageboegen.find(b => b.ID === sel.value);
-      const k = $("#bearbeiten");
-      k.textContent = b && b.Eigen ? "Bearbeiten" : "Als Vorlage nutzen";
-      k.href = "/editor?" + (b && b.Eigen ? "bogen=" : "vorlage=") + encodeURIComponent(sel.value);
-      k.title = b && b.Eigen ? "Diesen eigenen Fragebogen ändern" : "Eingebaute Fragebögen bleiben unverändert – es entsteht eine Kopie";
+      $("#bearbeiten").href = "/editor?bogen=" + encodeURIComponent(sel.value);
+      $("#vorlage").href = "/editor?vorlage=" + encodeURIComponent(sel.value);
+      $("#vorlage").title = "Kopie dieses Fragebogens anlegen, das Original bleibt unverändert";
     };
     sel.addEventListener("change", () => { localStorage.setItem("dicite-bogen", sel.value); bearbeiten(); });
     bearbeiten();

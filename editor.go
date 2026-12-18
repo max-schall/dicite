@@ -38,7 +38,7 @@ func (a *App) bogenLaden(w http.ResponseWriter, r *http.Request) {
 var idMuster = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`)
 
 // POST /api/bogen {id, bogen} – speichert einen eigenen Fragebogen.
-// Ohne id (oder mit der id eines eingebauten Bogens) entsteht eine neue Datei.
+// Ohne id entsteht eine neue Datei.
 func (a *App) bogenSpeichern(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		ID    string     `json:"id"`

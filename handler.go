@@ -156,7 +156,7 @@ func (a *App) setup(w http.ResponseWriter, r *http.Request) {
 		Fragen   int
 		Eigen    bool
 	}
-	var boegen []bogenInfo
+	boegen := []bogenInfo{}
 	for _, fb := range a.frageboegen() {
 		boegen = append(boegen, bogenInfo{fb.ID, fb.Name, len(fb.echteFragen()), strings.HasPrefix(fb.ID, "eigen-")})
 	}

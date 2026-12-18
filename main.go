@@ -29,9 +29,6 @@ import (
 //go:embed web
 var webFS embed.FS
 
-//go:embed fragen/*.json
-var fragenFS embed.FS
-
 type App struct {
 	ordner              string // Datenordner
 	wunschPort          int
@@ -91,8 +88,6 @@ func (a *App) ordnerAnlegen() error {
 	}
 	hinweis := filepath.Join(a.ordner, "Fragen", "LIESMICH.txt")
 	if _, err := os.Stat(hinweis); errors.Is(err, fs.ErrNotExist) {
-		beispiel, _ := fragenFS.ReadFile("fragen/kurzfeedback.json")
-		_ = os.WriteFile(filepath.Join(a.ordner, "Fragen", "Beispiel.json.txt"), beispiel, 0o644)
 		_ = os.WriteFile(hinweis, []byte(liesmichFragen), 0o644)
 	}
 	return nil
@@ -101,9 +96,24 @@ func (a *App) ordnerAnlegen() error {
 const liesmichFragen = `Eigene Fragebögen für dicite!
 ==============================
 
+Am einfachsten legst du Fragebögen auf der Startseite über
+„Neuen Fragebogen erstellen“ an. Sie landen dann als .json-Datei in diesem Ordner.
+
 Jede .json-Datei in diesem Ordner erscheint auf der Startseite als Fragebogen.
-Als Vorlage dient "Beispiel.json.txt": kopieren, in z. B. "Mathe.json" umbenennen,
-Fragen anpassen, dicite! neu laden (Startseite im Browser aktualisieren).
+Wer die Dateien von Hand schreibt oder von anderen bekommt, legt sie einfach
+hierher und lädt die Startseite im Browser neu. Ein kleines Beispiel:
+
+{
+  "name": "Kurzes Feedback",
+  "titel": "Wie war's?",
+  "fragen": [
+    { "id": "gesamt", "typ": "skala", "frage": "Wie zufrieden bist du insgesamt?",
+      "links": "gar nicht", "rechts": "sehr" },
+    { "id": "tempo", "typ": "auswahl", "frage": "Das Tempo war …",
+      "optionen": ["zu langsam", "genau richtig", "zu schnell"] },
+    { "id": "wunsch", "typ": "text", "frage": "Was sollte sich ändern?" }
+  ]
+}
 
 Fragetypen ("typ"):
   skala      Zahlen von "von" bis "bis" (Standard 1–5), mit Beschriftung "links"/"rechts".
@@ -132,11 +142,6 @@ func (a *App) frageboegen() []*Fragebogen {
 		}
 		fb.ID = id
 		out = append(out, &fb)
-	}
-	eingebaut, _ := fs.Glob(fragenFS, "fragen/*.json")
-	for _, p := range eingebaut {
-		b, _ := fragenFS.ReadFile(p)
-		laden(strings.TrimSuffix(filepath.Base(p), ".json"), b)
 	}
 	eigene, _ := filepath.Glob(filepath.Join(a.ordner, "Fragen", "*.json"))
 	for _, p := range eigene {

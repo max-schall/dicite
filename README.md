@@ -55,7 +55,7 @@ Handys und Laptop müssen im selben WLAN sein. Manche Gäste- oder Firmennetze l
 
 ## Eigene Fragebögen
 
-Zwei Fragebögen sind eingebaut. Eigene legst du auf der Startseite über **Neuen Fragebogen erstellen** an, oder du nimmst einen vorhandenen als Vorlage. Pro Frage lässt sich wählen:
+dicite! bringt keine fertigen Fragebögen mit. Du legst sie auf der Startseite über **Neuen Fragebogen erstellen** an oder nimmst einen vorhandenen als Vorlage. Fragebögen von anderen (`.json`-Dateien) legst du einfach in den Ordner `Fragen`. Pro Frage lässt sich wählen:
 
 - **Skala:** z. B. 1 bis 5 mit Beschriftung an beiden Enden. Für Noten gibt es „Kleinere Zahl ist besser“.
 - **Eine Antwort wählen** und **Mehrere Antworten wählen:** mit eigenen Antworten oder fertigen Reihen wie „Ja / Häufig / Manchmal / Nein“.
@@ -79,6 +79,6 @@ go run .        # startet dicite! direkt aus dem Quellcode
 
 `build.sh` kommt bis auf die AppImage ohne weitere Werkzeuge aus. Für die AppImage braucht es `mksquashfs` (Paket `squashfs-tools`), fehlt es, wird sie übersprungen. Das Windows-Symbol, die macOS-App und die gemeinsame Datei für Intel- und Apple-Macs erzeugen die kleinen Programme in `tools/`.
 
-Kurzer Überblick über den Code: `main.go` startet alles, `fenster.go` ist das Startfenster, `handler.go` der Webserver, `umfrage.go` verwaltet Antworten und CSV-Export, `editor.go` speichert eigene Fragebögen. Die Seiten selbst liegen in `web/`, die eingebauten Fragebögen in `fragen/`.
+Kurzer Überblick über den Code: `main.go` startet alles, `fenster.go` ist das Startfenster, `handler.go` der Webserver, `umfrage.go` verwaltet Antworten und CSV-Export, `editor.go` speichert die Fragebögen. Die Seiten selbst liegen in `web/`.
 
 Auf einem Rechner ohne Bildschirm startet `dicite-linux --kein-browser` sofort ohne Fenster. Beenden dann mit `Strg+C`.
