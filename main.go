@@ -116,12 +116,26 @@ hierher und lädt die Startseite im Browser neu. Ein kleines Beispiel:
 }
 
 Fragetypen ("typ"):
-  skala      Zahlen von "von" bis "bis" (Standard 1–5), mit Beschriftung "links"/"rechts".
-             "umgekehrt": true, wenn kleiner besser ist (z. B. Noten 1–6).
-  auswahl    genau eine der "optionen"
-  mehrfach   beliebig viele der "optionen"
-  text       freie Antwort
-  abschnitt  Zwischenüberschrift mit "titel" und "text" (keine Frage)
+  skala       Zahlen von "von" bis "bis" (Standard 1–5), mit Beschriftung "links"/"rechts".
+              "umgekehrt": true, wenn kleiner besser ist (z. B. Noten 1–6).
+  matrix      mehrere Aussagen ("zeilen") auf derselben Skala wie bei skala;
+              "darstellung": "zielscheibe" zeigt sie auf der Folie als Zielscheibe
+  auswahl     genau eine der "optionen"; "sprung": {"Antwort": "id einer späteren
+              Zwischenüberschrift" oder "ende"} überspringt Fragen
+  mehrfach    beliebig viele der "optionen"
+  rangfolge   "optionen" in eine Reihenfolge bringen
+  punkte      "summe" Punkte (Standard 100) auf die "optionen" verteilen
+  nps         Weiterempfehlung 0–10
+  text        freie Antwort
+  woerter     bis zu "anzahl" kurze Wörter (Standard 3), auf der Folie als Wortwolke
+  datum, uhrzeit
+  datei       Datei hochladen (bis 10 MB)
+  fragerunde  Fragen stellen und die der anderen unterstützen
+  abschnitt   Zwischenüberschrift mit "id", "titel" und "text" (keine Frage)
+
+"pflicht": true macht eine Frage zur Pflichtfrage.
+Ein Quiz entsteht mit "art": "quiz" am Fragebogen; richtige Antworten stehen
+bei auswahl und mehrfach in "richtig": ["…"].
 
 Jede Frage braucht eine eigene "id" (nur Buchstaben, Ziffern, _ oder -).
 `

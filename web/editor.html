@@ -45,6 +45,13 @@
   .reihe select { width: auto; min-height: 40px; padding: var(--space-1) var(--space-3); font-size: 14px; }
   .check { display: flex; gap: var(--space-3); align-items: center; cursor: pointer; margin-top: var(--space-4); }
   .check input { width: 20px; height: 20px; accent-color: var(--brand); }
+  .option .richtig { flex: none; display: flex; gap: 6px; align-items: center; font-size: 14px; font-weight: 700; color: var(--accent-ink); cursor: pointer; }
+  .option .richtig input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .option select.sprung { flex: none; width: 190px; min-height: 40px; padding: var(--space-1) var(--space-2); font-size: 14px; }
+  .reihe.extras { margin-top: var(--space-4); gap: var(--space-6); }
+  .reihe.extras .check { margin-top: 0; }
+  .reihe.extras label.zahl { display: flex; gap: var(--space-2); align-items: center; font-weight: 700; font-size: 14px; }
+  .reihe.extras label.zahl input { width: 88px; min-height: 40px; }
 
   .vorschau { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
   .vorschau .overline { margin-bottom: var(--space-2); display: block; }
@@ -84,17 +91,14 @@
     </div>
     <div class="gruppe"><label class="feld" for="untertitel">Einleitung auf dem Handy <small>(optional)</small></label><textarea id="untertitel" maxlength="1500" placeholder="z. B. Deine ehrliche Meinung hilft, besser zu werden."></textarea></div>
     <div class="gruppe"><label class="feld" for="folientext">Satz auf der Titelfolie <small>(optional)</small></label><input type="text" id="folientext" maxlength="120" placeholder="Scannt den Code – anonym, in einer Minute."></div>
+    <div class="gruppe"><label class="feld" for="art">Art</label>
+      <select id="art"><option value="">Umfrage (anonym)</option><option value="quiz">Quiz (mit Namen, richtigen Antworten und Bestenliste)</option></select>
+      <p class="hinweis" id="artHinweis" hidden>Im Quiz geben alle am Handy zuerst einen Namen ein. Bei „Eine Antwort wählen“ und „Mehrere Antworten wählen“ lassen sich richtige Antworten markieren; jede richtig beantwortete Frage zählt einen Punkt.</p></div>
   </section>
 
   <h2>Fragen</h2>
   <div id="fragen"></div>
-  <div class="hinzu">
-    <button class="knopf zweit klein" data-neu="skala" type="button">+ Skala</button>
-    <button class="knopf zweit klein" data-neu="auswahl" type="button">+ Eine Antwort wählen</button>
-    <button class="knopf zweit klein" data-neu="mehrfach" type="button">+ Mehrere Antworten wählen</button>
-    <button class="knopf zweit klein" data-neu="text" type="button">+ Freitext</button>
-    <button class="knopf zweit klein" data-neu="abschnitt" type="button">+ Zwischenüberschrift</button>
-  </div>
+  <div class="hinzu" id="hinzu"></div>
   <p class="hinweis" id="altHinweis" hidden>Änderungen gelten auch für Gruppen, die diesen Fragebogen schon benutzt haben. Gelöschte Fragen erscheinen dort nicht mehr auf den Folien und in der CSV-Datei; ihre Antworten bleiben aber in der Datei gespeichert.</p>
 </main>
 
@@ -121,11 +125,23 @@
 
   const TYPEN = {
     skala: "Skala (Zahlen)",
+    matrix: "Mehrere Aussagen auf einer Skala",
     auswahl: "Eine Antwort wählen",
     mehrfach: "Mehrere Antworten wählen",
+    rangfolge: "Rangfolge",
+    punkte: "Punkte verteilen",
+    nps: "Weiterempfehlung (0–10)",
     text: "Freitext",
+    woerter: "Wortwolke",
+    datum: "Datum",
+    uhrzeit: "Uhrzeit",
+    datei: "Datei hochladen",
+    fragerunde: "Fragerunde (Fragen stellen und abstimmen)",
     abschnitt: "Zwischenüberschrift"
   };
+  const MIT_OPTIONEN = ["auswahl", "mehrfach", "rangfolge", "punkte"];
+  const neueId = (vorn) => vorn + Math.random().toString(36).slice(2, 8);
+  const quiz = () => $("#art").value === "quiz";
   const VORLAGEN = {
     "": "Antworten aus Vorlage …",
     "Ja|Häufig|Manchmal|Nein": "Ja / Häufig / Manchmal / Nein",
@@ -141,9 +157,12 @@
 
   function neueFrage(typ) {
     const f = { typ, frage: "" };
-    if (typ === "skala") Object.assign(f, { von: 1, bis: 5, links: "", rechts: "" });
-    if (typ === "auswahl" || typ === "mehrfach") f.optionen = ["", ""];
-    if (typ === "abschnitt") Object.assign(f, { titel: "", text: "" });
+    if (typ === "skala" || typ === "matrix") Object.assign(f, { von: 1, bis: 5, links: "", rechts: "" });
+    if (typ === "matrix") f.zeilen = ["", ""];
+    if (MIT_OPTIONEN.includes(typ)) f.optionen = ["", ""];
+    if (typ === "woerter") f.anzahl = 3;
+    if (typ === "punkte") f.summe = 100;
+    if (typ === "abschnitt") Object.assign(f, { titel: "", text: "", id: neueId("s") });
     return f;
   }
 
@@ -182,42 +201,68 @@
         else p.append(el("p", { textContent: "Bitte „von“ kleiner als „bis“ wählen (höchstens 11 Stufen)." }));
         box.append(p);
         if (f.links || f.rechts) box.append(el("p", { textContent: [f.links && `${lo} = ${f.links}`, f.rechts && `${hi} = ${f.rechts}`].filter(Boolean).join("   ·   ") }));
-      } else if (f.typ === "auswahl" || f.typ === "mehrfach") {
+      } else if (MIT_OPTIONEN.includes(f.typ)) {
         const p = el("div", { className: "pillen" + (f.typ === "mehrfach" ? " kreuz" : "") });
         const o = (f.optionen || []).filter(x => x.trim());
-        o.forEach(x => p.append(el("span", { textContent: x })));
+        o.forEach((x, i) => p.append(el("span", { textContent: f.typ === "rangfolge" ? `${i + 1}. ${x}` : f.typ === "punkte" ? `${x}: 0` : x })));
         box.append(o.length >= 2 ? p : el("p", { textContent: "Mindestens zwei Antworten eintragen." }));
-        if (f.typ === "mehrfach") box.append(el("p", { textContent: "Mehrere Antworten möglich." }));
+        const text = { mehrfach: "Mehrere Antworten möglich.", rangfolge: "Mit Pfeilen in eine Reihenfolge bringen. Auf der Folie: durchschnittlicher Platz.",
+          punkte: `${f.summe || 100} Punkte frei verteilen. Auf der Folie: durchschnittliche Punkte.` }[f.typ];
+        if (text) box.append(el("p", { textContent: text }));
+      } else if (f.typ === "matrix") {
+        const lo = Number(f.von) || 0, hi = Number(f.bis) || 0;
+        const z = (f.zeilen || []).filter(x => x.trim());
+        box.append(el("p", { textContent: z.length ? `${z.length} Aussagen, jede mit den Zahlen ${lo} bis ${hi}.` : "Mindestens eine Aussage eintragen." }));
+        if (f.darstellung === "zielscheibe") box.append(el("p", { textContent: "Auf der Folie: Zielscheibe, die beste Zahl liegt in der Mitte." }));
       } else {
-        box.append(el("p", { textContent: "Freies Textfeld (bis 600 Zeichen). Auf den Folien erscheint Freitext erst ab 5 Antworten, damit niemand erkennbar ist." }));
+        box.append(el("p", { textContent: {
+          nps: "Zahlen 0 bis 10 (0 = unwahrscheinlich, 10 = sehr wahrscheinlich). Auf der Folie: Net Promoter Score.",
+          woerter: `Bis zu ${f.anzahl || 3} kurze Wörter. Auf der Folie: Wortwolke, ab 5 Antworten.`,
+          datum: "Datumsauswahl. Auf der Folie: die häufigsten Tage.",
+          uhrzeit: "Uhrzeitauswahl. Auf der Folie: die häufigsten Uhrzeiten.",
+          datei: "Datei bis 10 MB (z. B. ein Foto). Auf der Folie erscheinen Bilder ab 5 Antworten, andere Dateien zum Herunterladen.",
+          fragerunde: "Alle können Fragen stellen und die Fragen der anderen mit ▲ unterstützen – live, ohne „Antworten senden“. Auf der Folie: Fragen nach Stimmen sortiert, ab 5 Personen."
+        }[f.typ] || "Freies Textfeld (bis 600 Zeichen). Auf den Folien erscheint Freitext erst ab 5 Antworten, damit niemand erkennbar ist." }));
       }
     };
     zeichnen();
     return { box, zeichnen };
   }
 
-  function optionenEditor(f, neuZeichnen) {
+  // Liste von Antworten (optionen) oder Aussagen (zeilen). Bei Antworten hängen
+  // richtige Quiz-Antworten und Sprünge am Text und ziehen beim Umbenennen mit.
+  function optionenEditor(f, neuZeichnen, schluessel = "optionen", wort = "Antwort", extras = () => []) {
     const wrap = el("div");
     const liste = el("div", { className: "optionen" });
+    const mindestens = schluessel === "zeilen" ? 1 : 2;
+    const umbenennen = (alt, neu) => {
+      if (f.richtig) f.richtig = f.richtig.map(x => x === alt ? neu : x);
+      if (f.sprung && alt in f.sprung) { f.sprung[neu] = f.sprung[alt]; delete f.sprung[alt]; }
+    };
     const zeichne = () => {
       liste.replaceChildren();
-      f.optionen.forEach((o, i) => {
-        const inp = el("input", { type: "text", value: o, maxLength: 120, placeholder: `Antwort ${i + 1}` });
-        inp.setAttribute("aria-label", `Antwort ${i + 1}`);
-        inp.addEventListener("input", () => { f.optionen[i] = inp.value; merken(); neuZeichnen(); });
+      f[schluessel].forEach((o, i) => {
+        const inp = el("input", { type: "text", value: o, maxLength: 120, placeholder: `${wort} ${i + 1}` });
+        inp.setAttribute("aria-label", `${wort} ${i + 1}`);
+        inp.addEventListener("input", () => { umbenennen(f[schluessel][i], inp.value); f[schluessel][i] = inp.value; merken(); neuZeichnen(); });
         inp.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") { e.preventDefault(); f.optionen.splice(i + 1, 0, ""); merken(); zeichne(); neuZeichnen(); liste.querySelectorAll("input")[i + 1].focus(); }
+          if (e.key === "Enter") { e.preventDefault(); f[schluessel].splice(i + 1, 0, ""); merken(); zeichne(); neuZeichnen(); liste.querySelectorAll("input[type=text]")[i + 1].focus(); }
         });
         const hoch = el("button", { className: "knopf zweit klein", type: "button", textContent: "↑", title: "nach oben", disabled: i === 0 });
-        hoch.addEventListener("click", () => { [f.optionen[i - 1], f.optionen[i]] = [f.optionen[i], f.optionen[i - 1]]; merken(); zeichne(); neuZeichnen(); });
-        const weg = el("button", { className: "knopf zweit klein", type: "button", textContent: "Entfernen", disabled: f.optionen.length <= 2 });
-        weg.addEventListener("click", () => { f.optionen.splice(i, 1); merken(); zeichne(); neuZeichnen(); });
-        liste.append(el("div", { className: "option" }, [el("span", { className: "griff", textContent: i + 1 }), inp, hoch, weg]));
+        hoch.addEventListener("click", () => { const l = f[schluessel]; [l[i - 1], l[i]] = [l[i], l[i - 1]]; merken(); zeichne(); neuZeichnen(); });
+        const weg = el("button", { className: "knopf zweit klein", type: "button", textContent: "Entfernen", disabled: f[schluessel].length <= mindestens });
+        weg.addEventListener("click", () => { umbenennen(f[schluessel][i], ""); f[schluessel].splice(i, 1); merken(); zeichne(); neuZeichnen(); });
+        liste.append(el("div", { className: "option" }, [el("span", { className: "griff", textContent: i + 1 }), inp, ...extras(o, i), hoch, weg]));
       });
     };
     zeichne();
-    const plus = el("button", { className: "knopf zweit klein", type: "button", textContent: "+ Antwort" });
-    plus.addEventListener("click", () => { f.optionen.push(""); merken(); zeichne(); neuZeichnen(); liste.querySelector(".option:last-child input").focus(); });
+    const plus = el("button", { className: "knopf zweit klein", type: "button", textContent: "+ " + wort });
+    plus.addEventListener("click", () => { f[schluessel].push(""); merken(); zeichne(); neuZeichnen(); liste.querySelector(".option:last-child input[type=text]").focus(); });
+    if (schluessel === "zeilen") {
+      wrap.append(el("label", { className: "feld", textContent: "Aussagen" }), liste, el("div", { className: "reihe" }, [plus]),
+        el("p", { className: "hinweis", textContent: "Jede Aussage wird mit derselben Skala bewertet, z. B. „Die Erklärungen waren verständlich.“" }));
+      return wrap;
+    }
     const vorlage = el("select");
     vorlage.setAttribute("aria-label", "Antworten aus Vorlage übernehmen");
     for (const [k, v] of Object.entries(VORLAGEN)) vorlage.append(el("option", { value: k, textContent: v }));
@@ -227,12 +272,88 @@
       vorlage.value = "";
       merken(); zeichne(); neuZeichnen();
     });
-    wrap.append(el("label", { className: "feld", textContent: "Antworten" }), liste, el("div", { className: "reihe" }, [plus, vorlage]),
-      el("p", { className: "hinweis", textContent: "Reihenfolge zählt: Die erste Antwort sollte die stärkste Zustimmung sein, dann wird sie in der Zusammenfassung am dunkelsten dargestellt." }));
+    wrap.append(el("label", { className: "feld", textContent: "Antworten" }), liste, el("div", { className: "reihe" }, [plus, vorlage]));
+    if (f.typ === "auswahl" || f.typ === "mehrfach")
+      wrap.append(el("p", { className: "hinweis", textContent: "Reihenfolge zählt: Die erste Antwort sollte die stärkste Zustimmung sein, dann wird sie in der Zusammenfassung am dunkelsten dargestellt." }));
+    if (f.typ === "auswahl" && spruengeMoeglich(f))
+      wrap.append(el("p", { className: "hinweis", textContent: "„Danach“: Wer diese Antwort wählt, springt zu einer späteren Zwischenüberschrift oder ist fertig. Die Fragen dazwischen sieht die Person nicht." }));
     return wrap;
   }
 
+  // Spätere Zwischenüberschriften, zu denen eine Frage springen kann
+  function sprungZiele(f) {
+    const i = fragen.indexOf(f);
+    return fragen.slice(i + 1).filter(x => x.typ === "abschnitt");
+  }
+  const spruengeMoeglich = (f) => true;
+
+  function optionExtras(f) {
+    return (o, i) => {
+      const out = [];
+      if (quiz() && (f.typ === "auswahl" || f.typ === "mehrfach")) {
+        const c = el("input", { type: f.typ === "auswahl" ? "radio" : "checkbox", name: "richtig-" + fragen.indexOf(f), checked: (f.richtig || []).includes(o) && o !== "" });
+        c.addEventListener("change", () => {
+          const wert = f.optionen[i];
+          if (f.typ === "auswahl") f.richtig = c.checked ? [wert] : [];
+          else f.richtig = c.checked ? [...new Set([...(f.richtig || []), wert])] : (f.richtig || []).filter(x => x !== wert);
+          merken();
+        });
+        out.push(el("label", { className: "richtig", title: "richtige Antwort" }, [c, "richtig"]));
+      }
+      if (f.typ === "auswahl") {
+        const sel = el("select", { className: "sprung" });
+        sel.setAttribute("aria-label", `Danach bei Antwort ${i + 1}`);
+        sel.append(el("option", { value: "", textContent: "Danach: weiter" }));
+        for (const z of sprungZiele(f)) sel.append(el("option", { value: z.id, textContent: "Danach: zu „" + (z.titel || "Zwischenüberschrift") + "“" }));
+        sel.append(el("option", { value: "ende", textContent: "Danach: fertig" }));
+        sel.value = (f.sprung || {})[f.optionen[i]] || "";
+        sel.addEventListener("change", () => {
+          f.sprung = f.sprung || {};
+          if (sel.value) f.sprung[f.optionen[i]] = sel.value; else delete f.sprung[f.optionen[i]];
+          merken();
+        });
+        out.push(sel);
+      }
+      return out;
+    };
+  }
+
+  // Sprünge zu gelöschten oder davor liegenden Zwischenüberschriften entfernen
+  function spruengeAufraeumen() {
+    fragen.forEach((f) => {
+      if (!f.sprung) return;
+      const ziele = new Set(sprungZiele(f).map(z => z.id));
+      for (const [o, z] of Object.entries(f.sprung)) if ((z !== "ende" && !ziele.has(z)) || !f.optionen?.includes(o)) delete f.sprung[o];
+    });
+  }
+
+  function extrasZeile(f, v) {
+    const r = el("div", { className: "reihe extras" });
+    if (f.typ !== "fragerunde") {
+      const p = el("input", { type: "checkbox", checked: !!f.pflicht });
+      p.addEventListener("change", () => { f.pflicht = p.checked; merken(); });
+      r.append(el("label", { className: "check" }, [p, "Pflichtfrage"]));
+    }
+    const zahlFeld = (schluessel, label, lo, hi) => {
+      const n = el("input", { type: "number", min: lo, max: hi, value: f[schluessel] });
+      n.addEventListener("input", () => { f[schluessel] = Number(n.value); merken(); v.zeichnen(); });
+      r.append(el("label", { className: "zahl" }, [label, n]));
+    };
+    if (f.typ === "woerter") zahlFeld("anzahl", "Wörter pro Person", 1, 5);
+    if (f.typ === "punkte") zahlFeld("summe", "Punkte zum Verteilen", 1, 1000);
+    if (f.typ === "matrix") {
+      const d = el("select");
+      d.append(el("option", { value: "", textContent: "Folie: Balken" }), el("option", { value: "zielscheibe", textContent: "Folie: Zielscheibe" }));
+      d.value = f.darstellung || "";
+      d.setAttribute("aria-label", "Darstellung auf der Folie");
+      d.addEventListener("change", () => { f.darstellung = d.value; merken(); v.zeichnen(); });
+      r.append(d);
+    }
+    return r;
+  }
+
   function render() {
+    spruengeAufraeumen();
     const box = $("#fragen");
     box.replaceChildren();
     let nr = 0;
@@ -244,9 +365,13 @@
       typSel.value = f.typ;
       typSel.addEventListener("change", () => {
         const alt = f, neu = neueFrage(typSel.value);
-        neu.id = alt.id; neu.frage = alt.frage || alt.titel || "";
+        if (alt.typ !== "abschnitt" && neu.typ !== "abschnitt") neu.id = alt.id;
+        neu.frage = alt.frage || alt.titel || "";
+        neu.pflicht = alt.pflicht;
         if (neu.optionen && alt.optionen) neu.optionen = alt.optionen;
-        if (neu.typ === "abschnitt") { neu.titel = neu.frage; delete neu.id; }
+        if (neu.zeilen && alt.zeilen) neu.zeilen = alt.zeilen;
+        if (neu.von != null && alt.von != null) Object.assign(neu, { von: alt.von, bis: alt.bis, links: alt.links, rechts: alt.rechts, umgekehrt: alt.umgekehrt });
+        if (neu.typ === "abschnitt") neu.titel = neu.frage;
         fragen[i] = neu; merken(); render();
       });
       const hoch = el("button", { className: "knopf zweit klein", type: "button", textContent: "↑", title: "nach oben", disabled: i === 0 });
@@ -266,7 +391,8 @@
       }
       const v = vorschau(f);
       k.append(feld("Frage", eingabe(f, "frage", { maxLength: 300, placeholder: "z. B. Wie verständlich waren die Erklärungen?" })));
-      if (f.typ === "skala") {
+      if (f.typ === "skala" || f.typ === "matrix") {
+        if (f.typ === "matrix") k.append(optionenEditor(f, v.zeichnen, "zeilen", "Aussage"));
         const g = el("div", { className: "vier gruppe" });
         const z = (s, label) => { const n = eingabe(f, s, { type: "number", min: 0, max: 10 }, v.zeichnen); return feld(label, n); };
         g.append(z("von", "Von"), z("bis", "Bis"),
@@ -276,20 +402,23 @@
         const um = el("input", { type: "checkbox", checked: !!f.umgekehrt });
         um.addEventListener("change", () => { f.umgekehrt = um.checked; merken(); });
         k.append(g, el("label", { className: "check" }, [um, "Kleinere Zahl ist besser (z. B. Noten 1–6)"]));
-      } else if (f.typ === "auswahl" || f.typ === "mehrfach") {
-        k.append(optionenEditor(f, v.zeichnen));
+      } else if (MIT_OPTIONEN.includes(f.typ)) {
+        k.append(optionenEditor(f, v.zeichnen, "optionen", "Antwort", optionExtras(f)));
       }
-      k.append(v.box);
+      k.append(extrasZeile(f, v), v.box);
       box.append(k);
     });
     if (!fragen.length) box.append(el("p", { className: "hinweis", textContent: "Noch keine Fragen. Unten eine Antwortart wählen." }));
   }
 
   function setzeKopf(b) {
-    for (const s of ["name", "titel", "untertitel", "folientext"]) $("#" + s).value = b[s] || "";
+    for (const s of ["name", "titel", "untertitel", "folientext", "art"]) $("#" + s).value = b[s] || "";
+    $("#artHinweis").hidden = !quiz();
   }
 
   for (const s of ["name", "titel", "untertitel", "folientext"]) $("#" + s).addEventListener("input", merken);
+  for (const [t, name] of Object.entries(TYPEN)) { const b = el("button", { className: "knopf zweit klein", type: "button", textContent: "+ " + name }); b.dataset.neu = t; $("#hinzu").append(b); }
+  $("#art").addEventListener("change", () => { $("#artHinweis").hidden = !quiz(); merken(); render(); });
   document.querySelectorAll("[data-neu]").forEach(b => b.addEventListener("click", () => {
     fragen.push(neueFrage(b.dataset.neu)); merken(); render();
     const letzte = $("#fragen").lastElementChild;
@@ -301,7 +430,7 @@
 
   $("#speichern").addEventListener("click", async () => {
     const bogen = { fragen };
-    for (const s of ["name", "titel", "untertitel", "folientext"]) bogen[s] = $("#" + s).value.trim();
+    for (const s of ["name", "titel", "untertitel", "folientext", "art"]) bogen[s] = $("#" + s).value.trim();
     if (!bogen.name) { meldung("Bitte einen Namen eingeben.", true); $("#name").focus(); return; }
     if (!fragen.some(f => f.typ !== "abschnitt")) { meldung("Mindestens eine Frage hinzufügen.", true); return; }
     const r = await post("/api/bogen", { id, bogen });
@@ -330,7 +459,8 @@
       const r = await fetch("/api/bogen?id=" + encodeURIComponent(laden));
       if (r.ok) {
         const d = await r.json();
-        fragen = d.bogen.fragen.map(f => ({ ...f, optionen: f.optionen ? [...f.optionen] : undefined }));
+        fragen = d.bogen.fragen.map(f => ({ ...f, optionen: f.optionen ? [...f.optionen] : undefined, zeilen: f.zeilen ? [...f.zeilen] : undefined,
+          richtig: f.richtig ? [...f.richtig] : undefined, sprung: f.sprung ? { ...f.sprung } : undefined }));
         if (q.get("bogen") && d.eigen) {
           id = d.id;
           setzeKopf(d.bogen);

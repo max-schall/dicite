@@ -10,6 +10,7 @@
 <style>
   body { font-size: 18px; line-height: 28px; }
   main { max-width: 560px; margin: 0 auto; padding: var(--space-6) var(--space-6) var(--space-12); }
+  [hidden] { display: none !important; }
   .kopf { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); }
   .kopf img { width: 40px; height: 40px; }
   .kopf .titel { font: 800 20px/28px var(--sans); }
@@ -19,12 +20,15 @@
     margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
     background: var(--brand-tint); color: var(--ink); font-weight: 700; font-size: 16px; line-height: 24px;
   }
+  .anonym button { font: inherit; color: var(--brand); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
   .frage {
     border: 1px solid var(--line); background: var(--surface-raised); border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card); margin: var(--space-4) 0 0; padding: var(--space-4);
+    box-shadow: var(--shadow-card); margin: var(--space-4) 0 0; padding: var(--space-4); min-width: 0;
   }
+  .frage.fehlt { border: 2px solid var(--danger); }
   .frage legend { float: left; width: 100%; padding: 0; margin-bottom: var(--space-4); font: 800 20px/28px var(--sans); }
   .frage legend .nr { color: var(--ink-muted); margin-right: var(--space-2); font-weight: 700; }
+  .frage legend .pflicht { color: var(--danger); margin-left: var(--space-1); }
   .optionen { clear: both; display: grid; gap: var(--space-2); }
   .optionen input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .optionen label {
@@ -34,6 +38,8 @@
     transition: background .15s, border-color .15s, color .15s, transform .2s;
   }
   .optionen.skala label { border-radius: var(--radius-pill); padding: var(--space-3) 0; font-size: 20px; }
+  .optionen.eng { gap: 4px; }
+  .optionen.eng label { font-size: 16px; min-height: 44px; }
   .optionen.reihe label { padding: var(--space-3) var(--space-1); }
   .optionen.liste label { justify-content: flex-start; text-align: left; }
   .optionen input:checked + label { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
@@ -50,43 +56,100 @@
   }
   .enden { display: flex; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-2); font-size: 14px; line-height: 20px; color: var(--ink-muted); }
   .enden span:last-child { text-align: right; }
-  .hinweis { font-size: 14px; line-height: 20px; color: var(--ink-muted); margin-top: var(--space-2); }
-  textarea {
-    clear: both; display: block; width: 100%; min-height: 112px; resize: vertical; padding: var(--space-3);
+  .hinweis { font-size: 14px; line-height: 20px; color: var(--ink-muted); margin-top: var(--space-2); clear: both; }
+  textarea, input.feld {
+    clear: both; display: block; width: 100%; padding: var(--space-3);
     border: 2px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-sunken);
     font: 400 18px/28px var(--sans); color: var(--ink);
   }
-  textarea:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+  textarea { min-height: 112px; resize: vertical; }
+  input.feld { min-height: 52px; }
+  textarea:focus, input.feld:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .woerter { clear: both; display: grid; gap: var(--space-2); }
   .zaehler { text-align: right; font-size: 14px; line-height: 20px; color: var(--ink-muted); margin-top: var(--space-1); }
+
+  /* Matrix */
+  .mzeile { clear: both; padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+  .mzeile:first-of-type { border-top: 0; padding-top: 0; }
+  .mzeile p { margin: 0 0 var(--space-2); font-weight: 700; font-size: 16px; line-height: 24px; }
+
+  /* Rangfolge */
+  .rang { clear: both; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+  .rang li { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+    border: 2px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-raised); font-weight: 700; line-height: 22px; transition: transform .2s; }
+  .rang li .platz { flex: none; width: 28px; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .rang li .was { flex: 1; min-width: 0; }
+  .rang button, .punkt button { flex: none; width: 44px; height: 44px; border-radius: var(--radius-sm); border: 2px solid var(--line-strong); background: var(--surface-sunken); color: var(--ink); font: 800 20px/1 var(--sans); cursor: pointer; }
+  .rang button:disabled, .punkt button:disabled { opacity: .35; cursor: default; }
+  .rangok { display: flex; gap: var(--space-3); align-items: center; margin-top: var(--space-3); font-size: 16px; font-weight: 700; cursor: pointer; }
+  .rangok input { width: 22px; height: 22px; accent-color: var(--brand); }
+
+  /* Punkte verteilen */
+  .punkt { clear: both; display: grid; grid-template-columns: 1fr auto 72px auto; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+  .punkt:first-of-type { border-top: 0; }
+  .punkt .was { font-weight: 700; line-height: 22px; }
+  .punkt input { width: 72px; min-height: 44px; text-align: center; border: 2px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--ink); font: 800 18px var(--sans); }
+  .rest { margin-top: var(--space-3); font-weight: 800; font-size: 16px; }
+  .rest.voll { color: var(--brand); }
+  .rest.zuviel { color: var(--danger); }
+
+  /* Datei */
+  .datei { clear: both; }
+  .datei input[type=file] { width: 100%; font: 400 16px var(--sans); color: var(--ink); }
+  .datei input[type=file]::file-selector-button { font: 700 16px var(--sans); padding: var(--space-3) var(--space-4); margin-right: var(--space-3); border-radius: var(--radius-md); border: 2px solid var(--brand); background: var(--brand); color: var(--on-brand); cursor: pointer; }
+
+  /* Fragerunde */
+  .runde { clear: both; }
+  .runde .stellen { display: flex; justify-content: flex-end; margin-top: var(--space-2); }
+  .runde .knopf { min-height: 44px; padding: var(--space-2) var(--space-4); }
+  .rliste { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+  .rliste li { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-sunken); }
+  .rliste li .t { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 16px; line-height: 24px; }
+  .rliste li .t small { display: block; color: var(--ink-muted); font-size: 13px; }
+  .stimme { flex: none; min-width: 56px; min-height: 44px; border-radius: var(--radius-sm); border: 2px solid var(--line-strong); background: var(--surface-raised); color: var(--ink); font: 800 16px var(--sans); cursor: pointer; }
+  .stimme[aria-pressed=true] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+
   .abschnitt { margin: var(--space-8) var(--space-1) 0; }
   .abschnitt h2 { font: 600 28px/34px var(--display); margin: 0 0 var(--space-2); }
   .abschnitt p { margin: 0; color: var(--ink-muted); font-size: 16px; line-height: 24px; white-space: pre-line; }
-  #senden { width: 100%; margin-top: var(--space-6); min-height: 56px; font-size: 18px; }
+  #senden, #los { width: 100%; margin-top: var(--space-6); min-height: 56px; font-size: 18px; }
   #senden.hebt { transform: translateY(-4px); }
   #status { margin-top: var(--space-3); font-size: 16px; line-height: 24px; color: var(--ink-muted); text-align: center; }
-  #status.fehler { color: var(--danger); font-weight: 700; }
+  #status.fehler, #namensfehler { color: var(--danger); font-weight: 700; }
   #danke { display: none; text-align: center; padding-top: 16vh; }
   #danke img { width: 96px; height: 96px; margin-bottom: var(--space-6); }
   #danke p { margin: 0 0 var(--space-8); }
   #danke .knopf { width: 100%; }
+  #namensfeld { padding-top: 8vh; }
+  #namensfeld label { display: block; font-weight: 800; margin: var(--space-6) 0 var(--space-2); }
 </style>
 </head>
 <body>
 <main>
-  <form id="form" novalidate>
+  <section id="namensfeld" hidden>
+    <div class="kopf"><img src="/static/logos/dicite-mark.svg" alt=""><span class="titel" id="kurs2"></span></div>
+    <h1 id="titel2">Quiz</h1>
+    <p class="intro">Dein Name erscheint in der Bestenliste auf dem Beamer.</p>
+    <label for="name">Wie heißt du?</label>
+    <input class="feld" id="name" maxlength="24" autocomplete="nickname" placeholder="Name oder Spitzname">
+    <button type="button" class="knopf" id="los">Los geht’s</button>
+    <p id="namensfehler" role="alert"></p>
+  </section>
+
+  <form id="form" novalidate hidden>
     <div class="kopf"><img src="/static/logos/dicite-mark.svg" alt=""><span class="titel" id="kurs"></span></div>
     <h1 id="titel">dicite!</h1>
     <p class="intro" id="untertitel"></p>
-    <div class="anonym">Anonym. Niemand sieht, wer was geschrieben hat.</div>
+    <div class="anonym" id="anonym">Anonym. Niemand sieht, wer was geschrieben hat.</div>
     <div id="fragen"></div>
     <button type="submit" class="knopf" id="senden">Antworten senden</button>
-    <p id="status">Du kannst Fragen auch auslassen.</p>
+    <p id="status"></p>
   </form>
 
   <section id="danke" aria-live="polite">
     <img src="/static/logos/dicite-mark.svg" alt="">
     <h1>Danke!</h1>
-    <p>Deine Antwort ist anonym angekommen.</p>
+    <p id="dankesatz">Deine Antwort ist anonym angekommen.</p>
     <button type="button" class="knopf zweit" id="aendern">Antworten ändern</button>
   </section>
 </main>
@@ -102,6 +165,7 @@
   const code = location.pathname.replace(/^\/+|\/+$/g, "");   // z. B. "k7x3q"
   const basis = "/api/s/" + encodeURIComponent(code);
   const sicher = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, "_");
+  const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
   let geraet = localStorage.getItem("dicite-geraet");
   if (!geraet || !/^[A-Za-z0-9-]{8,64}$/.test(geraet)) {
@@ -109,21 +173,146 @@
     localStorage.setItem("dicite-geraet", geraet);
   }
 
-  let config;
-  const fragen = () => config.fragen.filter(f => f.typ !== "abschnitt");
+  let config, name = "";
+  const quiz = () => config.art === "quiz";
+  const fragen = () => config.fragen.filter(f => f.typ !== "abschnitt" && f.typ !== "fragerunde");
+  const knoten = new Map();      // id → Element (Frage oder Abschnitt)
+  const zustand = {};            // Rangfolge, Punkte, Dateien
+  const von = (f) => f.typ === "nps" ? 0 : (f.von || (f.bis ? 0 : 1)), bis = (f) => f.typ === "nps" ? 10 : (f.bis || 5);
 
-  function optionen(f, typ, werte, klasse) {
+  function optionen(name, typ, werte, klasse, beschriftung) {
     const box = el("div", { className: "optionen " + klasse });
     werte.forEach((w, j) => {
-      const id = `f-${sicher(f.id)}-${j}`;
-      box.append(el("input", { type: typ, name: f.id, value: String(w), id }), el("label", { htmlFor: id, textContent: String(w) }));
+      const id = `f-${sicher(name)}-${j}`;
+      box.append(el("input", { type: typ, name, value: String(w), id }), el("label", { htmlFor: id, textContent: beschriftung ? beschriftung(w) : String(w) }));
     });
     return box;
   }
 
+  function skalaReihe(name, f) {
+    const werte = []; for (let v = von(f); v <= bis(f); v++) werte.push(v);
+    // Mehr als 8 Stufen (z. B. 0–10) in zwei Reihen, damit die Knöpfe groß genug bleiben
+    const o = optionen(name, "radio", werte, "skala" + (werte.length > 8 ? " eng" : ""));
+    o.style.gridTemplateColumns = `repeat(${werte.length > 8 ? Math.ceil(werte.length / 2) : werte.length}, 1fr)`;
+    return o;
+  }
+
+  function enden(f, links, rechts) {
+    if (!links && !rechts) return null;
+    return el("div", { className: "enden" }, [
+      el("span", { textContent: links ? `${von(f)} = ${links}` : "" }),
+      el("span", { textContent: rechts ? `${bis(f)} = ${rechts}` : "" })
+    ]);
+  }
+
+  // ---------- einzelne Fragearten ----------
+  function rangfolge(fs, f) {
+    const z = zustand[f.id] = { reihe: [...f.optionen], ok: false };
+    const ol = el("ol", { className: "rang" });
+    const ok = el("input", { type: "checkbox" });
+    const zeichnen = () => {
+      ol.replaceChildren(...z.reihe.map((o, i) => {
+        const hoch = el("button", { type: "button", textContent: "↑", disabled: i === 0 });
+        const runter = el("button", { type: "button", textContent: "↓", disabled: i === z.reihe.length - 1 });
+        hoch.setAttribute("aria-label", `„${o}“ nach oben`); runter.setAttribute("aria-label", `„${o}“ nach unten`);
+        const tauschen = (j) => { [z.reihe[i], z.reihe[j]] = [z.reihe[j], z.reihe[i]]; z.ok = ok.checked = true; zeichnen(); ol.children[j].querySelector(j < i ? "button" : "button:last-child").focus(); };
+        hoch.addEventListener("click", () => tauschen(i - 1));
+        runter.addEventListener("click", () => tauschen(i + 1));
+        return el("li", {}, [el("span", { className: "platz", textContent: (i + 1) + "." }), el("span", { className: "was", textContent: o }), hoch, runter]);
+      }));
+    };
+    ok.addEventListener("change", () => (z.ok = ok.checked));
+    z.setzen = (l) => { if (Array.isArray(l) && l.length === f.optionen.length) { z.reihe = [...l]; z.ok = ok.checked = true; zeichnen(); } };
+    zeichnen();
+    fs.append(ol, el("label", { className: "rangok" }, [ok, "Diese Reihenfolge senden"]),
+      el("div", { className: "hinweis", textContent: "Mit den Pfeilen sortieren: oben steht, was dir am wichtigsten ist." }));
+  }
+
+  function punkte(fs, f) {
+    const summe = f.summe || 100, schritt = Math.max(1, Math.round(summe / 20));
+    const z = zustand[f.id] = { werte: Object.fromEntries(f.optionen.map(o => [o, 0])) };
+    const rest = el("div", { className: "rest" });
+    const felder = {};
+    const aktualisieren = () => {
+      const s = Object.values(z.werte).reduce((a, x) => a + x, 0), r = summe - s;
+      rest.textContent = r === 0 ? `Alle ${summe} Punkte verteilt.` : r > 0 ? `Noch ${r} von ${summe} Punkten zu verteilen.` : `${-r} Punkte zu viel.`;
+      rest.className = "rest" + (r === 0 ? " voll" : r < 0 ? " zuviel" : "");
+      for (const o of f.optionen) felder[o].value = z.werte[o];
+    };
+    f.optionen.forEach((o) => {
+      const inp = el("input", { type: "number", min: 0, max: summe, inputMode: "numeric", value: 0 });
+      inp.setAttribute("aria-label", `Punkte für „${o}“`);
+      felder[o] = inp;
+      const setze = (v) => { z.werte[o] = Math.max(0, Math.min(summe, Math.round(Number(v) || 0))); aktualisieren(); };
+      inp.addEventListener("change", () => setze(inp.value));
+      const minus = el("button", { type: "button", textContent: "−" }), plus = el("button", { type: "button", textContent: "+" });
+      minus.setAttribute("aria-label", `weniger für „${o}“`); plus.setAttribute("aria-label", `mehr für „${o}“`);
+      minus.addEventListener("click", () => setze(z.werte[o] - schritt));
+      plus.addEventListener("click", () => {
+        const frei = summe - Object.values(z.werte).reduce((a, x) => a + x, 0);
+        setze(z.werte[o] + Math.min(schritt, Math.max(0, frei)));
+      });
+      fs.append(el("div", { className: "punkt" }, [el("span", { className: "was", textContent: o }), minus, inp, plus]));
+    });
+    z.setzen = (m) => { for (const o of f.optionen) z.werte[o] = Number(m?.[o]) || 0; aktualisieren(); };
+    z.summe = () => Object.values(z.werte).reduce((a, x) => a + x, 0);
+    fs.append(rest);
+    aktualisieren();
+  }
+
+  function dateiFeld(fs, f) {
+    const z = zustand[f.id] = { token: "", datei: null };
+    const inp = el("input", { type: "file", id: "f-" + sicher(f.id) });
+    inp.setAttribute("aria-label", f.frage);
+    const info = el("div", { className: "hinweis", textContent: "Bilder, PDF oder andere Dateien bis 10 MB. Der Dateiname wird nicht gespeichert." });
+    inp.addEventListener("change", () => { z.datei = inp.files[0] || null; if (z.datei && z.datei.size > 10 * 1024 * 1024) { status("Die Datei ist größer als 10 MB.", true); inp.value = ""; z.datei = null; } });
+    z.setzen = (t) => { z.token = t; info.textContent = "Du hast schon eine Datei geschickt. Eine neue Datei ersetzt sie."; };
+    fs.append(el("div", { className: "datei" }, [inp, info]));
+  }
+
+  function fragerunde(fs, f) {
+    const ta = el("textarea", { maxLength: 300, placeholder: "Deine Frage …", rows: 2 });
+    ta.setAttribute("aria-label", f.frage);
+    const knopf = el("button", { type: "button", className: "knopf", textContent: "Frage stellen" });
+    const meldung = el("div", { className: "hinweis" });
+    const liste = el("ul", { className: "rliste" });
+    const laden = async () => {
+      try {
+        const r = await fetch(basis + "/fragerunde?f=" + encodeURIComponent(f.id), { headers: { "X-Geraet": geraet } });
+        if (!r.ok) return;
+        const d = await r.json();
+        meldung.textContent = d.gesperrt ? `Die Fragen der anderen erscheinen, sobald ${config.minFreitext} Personen mitmachen (noch ${d.fehlt}).` : "";
+        liste.replaceChildren(...d.items.map(it => {
+          const b = el("button", { type: "button", className: "stimme", textContent: "▲ " + it.stimmen });
+          b.setAttribute("aria-pressed", String(it.meine));
+          b.setAttribute("aria-label", (it.meine ? "Stimme zurücknehmen: " : "Gute Frage: ") + it.text);
+          b.addEventListener("click", async () => { await post(basis + "/stimme", { geraet, f: f.id, k: it.k }); laden(); });
+          const t = el("div", { className: "t", textContent: it.text });
+          if (it.eigene) t.append(el("small", { textContent: "deine Frage" }));
+          return el("li", {}, [t, b]);
+        }));
+      } catch {}
+    };
+    knopf.addEventListener("click", async () => {
+      const text = ta.value.trim();
+      if (!text) return ta.focus();
+      knopf.disabled = true;
+      try {
+        const r = await post(basis + "/fragerunde", { geraet, f: f.id, text });
+        if (!r.ok) { meldung.textContent = (await r.text()).trim(); return; }
+        ta.value = "";
+        await laden();
+      } finally { knopf.disabled = false; }
+    });
+    laden();
+    setInterval(() => { if (!document.hidden) laden(); }, 5000);
+    fs.append(el("div", { className: "runde" }, [ta, el("div", { className: "stellen" }, [knopf]), meldung, liste]));
+  }
+
+  // ---------- Aufbau ----------
   function render() {
-    $("#kurs").textContent = config.kurs;
-    $("#titel").textContent = config.titel;
+    for (const s of ["#kurs", "#kurs2"]) $(s).textContent = config.kurs;
+    for (const s of ["#titel", "#titel2"]) $(s).textContent = config.titel;
     $("#untertitel").textContent = config.untertitel || "";
     document.title = config.titel + " · dicite!";
     const box = $("#fragen");
@@ -132,29 +321,53 @@
       if (f.typ === "abschnitt") {
         const h = el("div", { className: "abschnitt" }, [el("h2", { textContent: f.titel })]);
         if (f.text) h.append(el("p", { textContent: f.text }));
+        knoten.set(f.id, h);
         box.append(h);
         continue;
       }
       nr++;
       const fs = el("fieldset", { className: "frage" });
-      fs.append(el("legend", {}, [el("span", { className: "nr", textContent: nr + "." }), f.frage]));
-      if (f.typ === "skala") {
-        const lo = f.von || 1, hi = f.bis || 5, werte = [];
-        for (let v = lo; v <= hi; v++) werte.push(v);
-        const o = optionen(f, "radio", werte, "skala");
-        o.style.gridTemplateColumns = `repeat(${werte.length}, 1fr)`;
-        fs.append(o);
-        if (f.links || f.rechts) fs.append(el("div", { className: "enden" }, [
-          el("span", { textContent: f.links ? `${lo} = ${f.links}` : "" }),
-          el("span", { textContent: f.rechts ? `${hi} = ${f.rechts}` : "" })
-        ]));
+      const lg = el("legend", {}, [el("span", { className: "nr", textContent: nr + "." }), f.frage]);
+      if (f.pflicht) { const p = el("span", { className: "pflicht", textContent: "*" }); p.title = "Pflichtfrage"; lg.append(p); }
+      fs.append(lg);
+      if (f.typ === "skala" || f.typ === "nps") {
+        fs.append(skalaReihe(f.id, f));
+        const e = f.typ === "nps" ? enden(f, "unwahrscheinlich", "sehr wahrscheinlich") : enden(f, f.links, f.rechts);
+        if (e) fs.append(e);
+      } else if (f.typ === "matrix") {
+        f.zeilen.forEach((z, i) => {
+          const zeile = el("div", { className: "mzeile" }, [el("p", { textContent: z }), skalaReihe(f.id + "::" + i, f)]);
+          fs.append(zeile);
+        });
+        const e = enden(f, f.links, f.rechts);
+        if (e) fs.append(e);
       } else if (f.typ === "auswahl" || f.typ === "mehrfach") {
         const mehr = f.typ === "mehrfach";
         const kurz = !mehr && f.optionen.length <= 4 && f.optionen.every(o => o.length <= 10);
-        const o = optionen(f, mehr ? "checkbox" : "radio", f.optionen, kurz ? "reihe" : (mehr ? "liste kreuz" : "liste"));
+        const o = optionen(f.id, mehr ? "checkbox" : "radio", f.optionen, kurz ? "reihe" : (mehr ? "liste kreuz" : "liste"));
         if (kurz) o.style.gridTemplateColumns = `repeat(${f.optionen.length}, 1fr)`;
         fs.append(o);
         if (mehr) fs.append(el("div", { className: "hinweis", textContent: "Mehrere Antworten möglich." }));
+      } else if (f.typ === "rangfolge") {
+        rangfolge(fs, f);
+      } else if (f.typ === "punkte") {
+        punkte(fs, f);
+      } else if (f.typ === "woerter") {
+        const n = f.anzahl || 3, w = el("div", { className: "woerter" });
+        for (let i = 0; i < n; i++) {
+          const inp = el("input", { className: "feld", name: f.id, maxLength: 30, placeholder: n > 1 ? `Wort ${i + 1}` : "Ein Wort", autocomplete: "off" });
+          inp.setAttribute("aria-label", `${f.frage} – Wort ${i + 1}`);
+          w.append(inp);
+        }
+        fs.append(w, el("div", { className: "hinweis", textContent: n > 1 ? `Bis zu ${n} Wörter oder kurze Begriffe.` : "Ein Wort oder kurzer Begriff." }));
+      } else if (f.typ === "datum" || f.typ === "uhrzeit") {
+        const inp = el("input", { className: "feld", type: f.typ === "datum" ? "date" : "time", name: f.id });
+        inp.setAttribute("aria-label", f.frage);
+        fs.append(inp);
+      } else if (f.typ === "datei") {
+        dateiFeld(fs, f);
+      } else if (f.typ === "fragerunde") {
+        fragerunde(fs, f);
       } else {
         const ta = el("textarea", { name: f.id, maxLength: 600, placeholder: "Schreib hier …", rows: 3 });
         ta.setAttribute("aria-label", f.frage);
@@ -162,46 +375,133 @@
         ta.addEventListener("input", () => (z.textContent = ta.value.length + " / 600"));
         fs.append(ta, z);
       }
+      knoten.set(f.id, fs);
       box.append(fs);
     }
+    if (quiz()) {
+      $("#anonym").replaceChildren("Quiz: Du spielst als ", el("b", { id: "spielname" }), ". ", el("button", { type: "button", id: "umbenennen", textContent: "Name ändern" }));
+      $("#umbenennen").addEventListener("click", () => namenFragen());
+      $("#dankesatz").textContent = "Deine Antworten sind angekommen. Die Bestenliste zeigt die Lehrkraft am Beamer.";
+    }
+    const nurRunde = !fragen().length;
+    $("#senden").hidden = nurRunde;
+    standardStatus();
+    $("#form").addEventListener("change", sprungeAnwenden);
   }
 
-  const felder = (f) => [...document.getElementsByName(f.id)];
+  function standardStatus() {
+    if (!fragen().length) return status("");
+    status(fragen().some(f => f.pflicht) ? "Fragen mit * müssen beantwortet werden." : "Du kannst Fragen auch auslassen.");
+  }
+
+  const felder = (name) => [...document.getElementsByName(name)];
+
+  // Sprünge: wer bei einer Frage eine bestimmte Antwort wählt, überspringt Teile (gleiche Regel wie auf dem Server).
+  function sichtbar(a) {
+    const vis = new Set();
+    let ziel = "", ende = false;
+    for (const f of config.fragen) {
+      if (ende) break;
+      if (ziel) { if (f.typ !== "abschnitt" || f.id !== ziel) continue; ziel = ""; }
+      vis.add(f.id);
+      const s = a[f.id];
+      if (f.typ === "auswahl" && typeof s === "string" && f.sprung && f.sprung[s]) {
+        if (f.sprung[s] === "ende") ende = true; else ziel = f.sprung[s];
+      }
+    }
+    return vis;
+  }
+
+  function sprungeAnwenden() {
+    const a = {};
+    for (const f of config.fragen) if (f.typ === "auswahl") { const r = felder(f.id).find(r => r.checked); if (r) a[f.id] = r.value; }
+    const vis = sichtbar(a);
+    for (const [id, n] of knoten) n.hidden = !vis.has(id);
+    return vis;
+  }
 
   function fill(antworten) {
     if (!antworten) return;
     for (const f of fragen()) {
       const v = antworten[f.id];
       if (v == null) continue;
-      if (f.typ === "text") {
-        const ta = felder(f)[0];
-        ta.value = v; ta.dispatchEvent(new Event("input"));
+      if (f.typ === "text" || f.typ === "datum" || f.typ === "uhrzeit") {
+        const n = felder(f.id)[0];
+        n.value = v; n.dispatchEvent(new Event("input"));
+      } else if (f.typ === "woerter") {
+        felder(f.id).forEach((n, i) => (n.value = v[i] || ""));
+      } else if (f.typ === "matrix") {
+        f.zeilen.forEach((z, i) => { for (const r of felder(f.id + "::" + i)) r.checked = String(v[z]) === r.value; });
+      } else if (zustand[f.id]?.setzen) {
+        zustand[f.id].setzen(v);
       } else {
         const l = (Array.isArray(v) ? v : [v]).map(String);
-        for (const r of felder(f)) r.checked = l.includes(r.value);
+        for (const r of felder(f.id)) r.checked = l.includes(r.value);
       }
     }
+    sprungeAnwenden();
   }
 
+  // collect liefert die Antworten und den ersten Fehler (Pflichtfrage, Punkte).
   function collect() {
-    const a = {};
+    const a = {}, vis = sprungeAnwenden();
+    let fehler = null;
     for (const f of fragen()) {
-      if (f.typ === "text") {
-        const v = felder(f)[0].value.trim();
-        if (v) a[f.id] = v;
+      if (!vis.has(f.id)) continue;
+      let v, vollstaendig = true;
+      if (f.typ === "text" || f.typ === "datum" || f.typ === "uhrzeit") {
+        v = felder(f.id)[0].value.trim() || undefined;
+      } else if (f.typ === "woerter") {
+        const l = felder(f.id).map(n => n.value.trim()).filter(Boolean);
+        if (l.length) v = l;
       } else if (f.typ === "mehrfach") {
-        const v = felder(f).filter(r => r.checked).map(r => r.value);
-        if (v.length) a[f.id] = v;
+        const l = felder(f.id).filter(r => r.checked).map(r => r.value);
+        if (l.length) v = l;
+      } else if (f.typ === "matrix") {
+        const m = {};
+        f.zeilen.forEach((z, i) => { const r = felder(f.id + "::" + i).find(r => r.checked); if (r) m[z] = Number(r.value); });
+        if (Object.keys(m).length) v = m;
+        vollstaendig = Object.keys(m).length === f.zeilen.length;
+      } else if (f.typ === "rangfolge") {
+        if (zustand[f.id].ok) v = zustand[f.id].reihe;
+      } else if (f.typ === "punkte") {
+        const z = zustand[f.id], s = z.summe(), soll = f.summe || 100;
+        if (s > 0 && s !== soll && !fehler) fehler = { f, text: `Bei „${f.frage}“ bitte genau ${soll} Punkte verteilen (jetzt ${s}).` };
+        if (s === soll) v = Object.fromEntries(Object.entries(z.werte).filter(([, x]) => x > 0));
+      } else if (f.typ === "datei") {
+        if (zustand[f.id].datei || zustand[f.id].token) v = zustand[f.id].token || "(neu)";
       } else {
-        const r = felder(f).find(r => r.checked);
-        if (r) a[f.id] = f.typ === "skala" ? Number(r.value) : r.value;
+        const r = felder(f.id).find(r => r.checked);
+        if (r) v = f.typ === "skala" || f.typ === "nps" ? Number(r.value) : r.value;
+      }
+      knoten.get(f.id).classList.remove("fehlt");
+      if (v !== undefined) a[f.id] = v;
+      if (f.pflicht && (v === undefined || !vollstaendig)) {
+        knoten.get(f.id).classList.add("fehlt");
+        if (!fehler) fehler = { f, text: f.typ === "matrix" && v ? `Bitte bei „${f.frage}“ jede Zeile beantworten.` : `Bitte beantworte „${f.frage}“.` };
       }
     }
-    return a;
+    return { a, fehler };
+  }
+
+  async function dateienHochladen(a) {
+    for (const f of fragen()) {
+      const z = zustand[f.id];
+      if (f.typ !== "datei" || !(f.id in a) || !z.datei) continue;
+      const endung = (z.datei.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8);
+      const r = await fetch(`${basis}/datei?f=${encodeURIComponent(f.id)}&endung=${encodeURIComponent(endung)}`, {
+        method: "POST", headers: { "X-Geraet": geraet, "Content-Type": "application/octet-stream" }, body: z.datei
+      });
+      if (r.status === 404) throw new Error("beendet");
+      if (!r.ok) throw new Error((await r.text()).trim() || "Hochladen hat nicht geklappt.");
+      z.token = (await r.json()).token;
+      z.datei = null;
+      a[f.id] = z.token;
+    }
   }
 
   function zeigeDanke(an) {
-    $("#form").style.display = an ? "none" : "";
+    $("#form").hidden = an;
     $("#danke").style.display = an ? "block" : "none";
     window.scrollTo(0, 0);
   }
@@ -214,28 +514,30 @@
 
   $("#form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const antworten = collect();
+    const { a: antworten, fehler } = collect();
+    if (fehler) {
+      status(fehler.text, true);
+      knoten.get(fehler.f.id).scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (!Object.keys(antworten).length) return status("Bitte beantworte mindestens eine Frage.", true);
     const btn = $("#senden"), label = btn.textContent;
     btn.disabled = true; btn.textContent = "Wird gesendet …";
     try {
-      const r = await fetch(basis + "/antwort", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ geraet, antworten })
-      });
+      await dateienHochladen(antworten);
+      const r = await post(basis + "/antwort", { geraet, name, antworten });
       if (r.status === 404) throw new Error("beendet");
-      if (!r.ok) throw new Error();
+      if (!r.ok) throw new Error((await r.text()).trim() || "");
       btn.classList.add("hebt");
       await new Promise(res => setTimeout(res, 200));
       btn.classList.remove("hebt");
       btn.textContent = "Änderungen senden";
-      status("Du kannst Fragen auch auslassen.");
+      standardStatus();
       zeigeDanke(true);
     } catch (err) {
       btn.textContent = label;
-      status(err.message === "beendet"
-        ? "Diese Umfrage ist beendet. Bitte den neuen QR-Code scannen."
-        : "Senden hat nicht geklappt. Bist du im gleichen WLAN? Bitte nochmal versuchen.", true);
+      status(err.message === "beendet" ? "Diese Umfrage ist beendet. Bitte den neuen QR-Code scannen."
+        : err.message || "Senden hat nicht geklappt. Bist du im gleichen WLAN? Bitte nochmal versuchen.", true);
     } finally {
       btn.disabled = false;
     }
@@ -243,17 +545,44 @@
 
   $("#aendern").addEventListener("click", () => zeigeDanke(false));
 
+  // ---------- Quiz: Name ----------
+  function namenFragen() {
+    $("#form").hidden = true;
+    $("#danke").style.display = "none";
+    $("#namensfeld").hidden = false;
+    $("#name").value = name;
+    $("#name").focus();
+  }
+  function nameSetzen() {
+    const n = $("#name").value.trim().replace(/\s+/g, " ");
+    if (!n) { $("#namensfehler").textContent = "Bitte einen Namen eingeben."; return; }
+    name = n.slice(0, 24);
+    localStorage.setItem("dicite-name-" + code, name);
+    $("#spielname").textContent = name;
+    $("#namensfeld").hidden = true;
+    $("#form").hidden = false;
+  }
+  $("#los").addEventListener("click", nameSetzen);
+  $("#name").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); nameSetzen(); } });
+
   (async () => {
     try {
       config = await (await fetch(basis + "/config")).json();
     } catch {
+      $("#form").hidden = false;
       return status("Die Umfrage konnte nicht geladen werden. Bitte Seite neu laden.", true);
     }
     render();
-    try {
-      const r = await (await fetch(basis + "/eigene", { headers: { "X-Geraet": geraet } })).json();
-      if (r.antworten) { fill(r.antworten); $("#senden").textContent = "Änderungen senden"; }
-    } catch {}
+    let eigene = {};
+    try { eigene = await (await fetch(basis + "/eigene", { headers: { "X-Geraet": geraet } })).json(); } catch {}
+    if (eigene.antworten) { fill(eigene.antworten); $("#senden").textContent = "Änderungen senden"; }
+    sprungeAnwenden();
+    if (quiz()) {
+      name = eigene.name || localStorage.getItem("dicite-name-" + code) || "";
+      if (!name) return namenFragen();
+      $("#spielname").textContent = name;
+    }
+    $("#form").hidden = false;
   })();
 })();
 </script>

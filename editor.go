@@ -58,6 +58,9 @@ func (a *App) bogenSpeichern(w http.ResponseWriter, r *http.Request) {
 	if fb.Titel == "" {
 		fb.Titel = fb.Name
 	}
+	if fb.Art != "quiz" {
+		fb.Art = ""
+	}
 	// Fragen ohne id bekommen eine; vorhandene ids bleiben, damit alte Antworten passen.
 	vergeben := map[string]bool{}
 	for _, f := range fb.Fragen {
@@ -65,44 +68,104 @@ func (a *App) bogenSpeichern(w http.ResponseWriter, r *http.Request) {
 			vergeben[f.ID] = true
 		}
 	}
+	neueID := func(f *Frage, vorn string) {
+		if f.ID == "" {
+			for f.ID == "" || vergeben[f.ID] {
+				f.ID = vorn + zufall(6)
+			}
+			vergeben[f.ID] = true
+		}
+	}
+	bereinigt := func(l []string) []string {
+		var out []string
+		for _, o := range l {
+			if o = strings.TrimSpace(o); o != "" && !enthaelt(out, o) {
+				out = append(out, o)
+			}
+		}
+		return out
+	}
 	for i := range fb.Fragen {
 		f := &fb.Fragen[i]
 		f.Frage = strings.TrimSpace(f.Frage)
 		if f.Typ == "abschnitt" {
-			f.ID = ""
 			f.Titel = strings.TrimSpace(f.Titel)
 			if f.Titel == "" {
 				http.Error(w, fmt.Sprintf("Zwischenüberschrift %d braucht einen Titel.", i+1), http.StatusBadRequest)
 				return
 			}
+			neueID(f, "s")
+			if !idMuster.MatchString(f.ID) {
+				http.Error(w, "Ungültige id: "+f.ID, http.StatusBadRequest)
+				return
+			}
+			*f = Frage{ID: f.ID, Typ: f.Typ, Titel: f.Titel, Text: f.Text}
 			continue
 		}
 		if f.Frage == "" {
 			http.Error(w, fmt.Sprintf("Frage %d hat keinen Text.", i+1), http.StatusBadRequest)
 			return
 		}
-		if f.ID == "" {
-			for f.ID == "" || vergeben[f.ID] {
-				f.ID = "f" + zufall(6)
-			}
-			vergeben[f.ID] = true
-		}
+		neueID(f, "f")
 		if !idMuster.MatchString(f.ID) {
 			http.Error(w, "Ungültige Fragen-id: "+f.ID, http.StatusBadRequest)
 			return
 		}
-		var opts []string
-		for _, o := range f.Optionen {
-			if o = strings.TrimSpace(o); o != "" && !enthaelt(opts, o) {
-				opts = append(opts, o)
-			}
-		}
-		f.Optionen = opts
-		if f.Typ != "skala" {
+		f.Optionen = bereinigt(f.Optionen)
+		f.Zeilen = bereinigt(f.Zeilen)
+		f.Titel, f.Text = "", ""
+		switch f.Typ {
+		case "skala", "matrix":
+		default:
 			f.Von, f.Bis, f.Umgekehrt, f.Links, f.Rechts = 0, 0, false, "", ""
 		}
-		if f.Typ != "auswahl" && f.Typ != "mehrfach" {
+		switch f.Typ {
+		case "auswahl", "mehrfach", "rangfolge", "punkte":
+		default:
 			f.Optionen = nil
+		}
+		if f.Typ != "matrix" {
+			f.Zeilen = nil
+		}
+		if f.Typ != "matrix" || f.Darstellung != "zielscheibe" {
+			f.Darstellung = ""
+		}
+		if f.Typ != "woerter" {
+			f.Anzahl = 0
+		} else if f.Anzahl < 1 || f.Anzahl > 5 {
+			f.Anzahl = 3
+		}
+		if f.Typ != "punkte" {
+			f.Summe = 0
+		} else if f.Summe < 1 || f.Summe > 1000 {
+			f.Summe = 100
+		}
+		if f.Typ == "fragerunde" {
+			f.Pflicht = false
+		}
+		var richtig []string
+		if fb.Art == "quiz" && (f.Typ == "auswahl" || f.Typ == "mehrfach") {
+			for _, o := range bereinigt(f.Richtig) {
+				if enthaelt(f.Optionen, o) {
+					richtig = append(richtig, o)
+				}
+			}
+			if f.Typ == "auswahl" && len(richtig) > 1 {
+				richtig = richtig[:1]
+			}
+		}
+		f.Richtig = richtig
+		sprung := map[string]string{}
+		if f.Typ == "auswahl" {
+			for o, z := range f.Sprung {
+				if enthaelt(f.Optionen, o) && z != "" {
+					sprung[o] = z
+				}
+			}
+		}
+		f.Sprung = nil
+		if len(sprung) > 0 {
+			f.Sprung = sprung
 		}
 	}
 	if err := fb.pruefen(); err != nil {

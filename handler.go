@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -28,6 +29,9 @@ func (a *App) routen() http.Handler {
 	mux.HandleFunc("GET /api/config", a.nurLehrkraft(a.config))
 	mux.HandleFunc("GET /api/live", a.nurLehrkraft(a.live))
 	mux.HandleFunc("POST /api/ausblenden", a.nurLehrkraft(a.ausblenden))
+	mux.HandleFunc("POST /api/freigeben", a.nurLehrkraft(a.freigeben))
+	mux.HandleFunc("GET /api/datei/{token}", a.nurLehrkraft(a.dateiZeigen))
+	mux.HandleFunc("GET /api/bogen/export", a.nurLehrkraft(a.bogenExport))
 	mux.HandleFunc("GET /api/export.csv", a.nurLehrkraft(a.export))
 	mux.HandleFunc("GET /qr.svg", a.nurLehrkraft(a.qrBild))
 	mux.HandleFunc("GET /editor", a.nurLehrkraft(seite("editor.html")))
@@ -48,6 +52,10 @@ func (a *App) routen() http.Handler {
 	mux.HandleFunc("GET /api/s/{code}/config", a.schueler(a.schuelerConfig))
 	mux.HandleFunc("GET /api/s/{code}/eigene", a.schueler(a.eigeneAntworten))
 	mux.HandleFunc("POST /api/s/{code}/antwort", a.schueler(a.antwort))
+	mux.HandleFunc("GET /api/s/{code}/fragerunde", a.schueler(a.fragerundeLesen))
+	mux.HandleFunc("POST /api/s/{code}/fragerunde", a.schueler(a.frageStellen))
+	mux.HandleFunc("POST /api/s/{code}/stimme", a.schueler(a.abstimmen))
+	mux.HandleFunc("POST /api/s/{code}/datei", a.schueler(a.dateiHochladen))
 
 	return sicherheitsKoepfe(mux)
 }
@@ -155,10 +163,11 @@ func (a *App) setup(w http.ResponseWriter, r *http.Request) {
 		ID, Name string
 		Fragen   int
 		Eigen    bool
+		Quiz     bool
 	}
 	boegen := []bogenInfo{}
 	for _, fb := range a.frageboegen() {
-		boegen = append(boegen, bogenInfo{fb.ID, fb.Name, len(fb.echteFragen()), strings.HasPrefix(fb.ID, "eigen-")})
+		boegen = append(boegen, bogenInfo{fb.ID, fb.Name, len(fb.echteFragen()), strings.HasPrefix(fb.ID, "eigen-"), fb.quiz()})
 	}
 	a.mu.Lock()
 	var aktiv any
@@ -235,7 +244,7 @@ func (a *App) config(w http.ResponseWriter, r *http.Request) {
 	url := a.formURL(u)
 	json200(w, map[string]any{
 		"kurs": u.Kurs, "titel": u.Bogen.Titel, "untertitel": u.Bogen.Untertitel, "folientext": u.Bogen.Folientext,
-		"fragen": u.Bogen.Fragen, "url": url, "anzeige": strings.TrimPrefix(url, "http://"), "code": u.Code,
+		"fragen": u.Bogen.Fragen, "art": u.Bogen.Art, "url": url, "anzeige": strings.TrimPrefix(url, "http://"), "code": u.Code,
 	})
 }
 
@@ -290,6 +299,77 @@ func (a *App) ausblenden(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	json200(w, map[string]any{"ok": u.Umschalten(req.K)})
+}
+
+// POST /api/freigeben {f} – zeigt Antworten einer Frage auch vor der fünften Antwort (Doppelklick auf die Folie).
+func (a *App) freigeben(w http.ResponseWriter, r *http.Request) {
+	u := a.aktuelle(w)
+	if u == nil {
+		return
+	}
+	var req struct {
+		F string `json:"f"`
+	}
+	if !lesen(r, &req) {
+		http.Error(w, "Ungültige Anfrage", http.StatusBadRequest)
+		return
+	}
+	frei, ok := u.Freigeben(req.F)
+	json200(w, map[string]any{"ok": ok, "frei": frei})
+}
+
+var tokenMuster = regexp.MustCompile(`^[a-z0-9]{12}$`)
+
+// GET /api/datei/{token} – hochgeladene Datei der laufenden Umfrage. Bilder werden
+// direkt gezeigt, alles andere nur heruntergeladen (nie als Webseite geöffnet).
+func (a *App) dateiZeigen(w http.ResponseWriter, r *http.Request) {
+	u := a.aktuelle(w)
+	if u == nil {
+		return
+	}
+	token := r.PathValue("token")
+	if !tokenMuster.MatchString(token) {
+		http.NotFound(w, r)
+		return
+	}
+	pfad, typ, ok := u.DateiPfad(token)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	b, err := os.ReadFile(pfad)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if istBild(typ) {
+		w.Header().Set("Content-Type", typ)
+	} else {
+		if typ != "application/pdf" {
+			typ = "application/octet-stream"
+		}
+		w.Header().Set("Content-Type", typ)
+		w.Header().Set("Content-Disposition", `attachment; filename="`+filepath.Base(pfad)+`"`)
+	}
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'")
+	w.Write(b)
+}
+
+// GET /api/bogen/export?id=… – Fragebogen als Datei zum Weitergeben.
+func (a *App) bogenExport(w http.ResponseWriter, r *http.Request) {
+	fb := a.bogen(r.URL.Query().Get("id"))
+	if fb == nil {
+		http.Error(w, "Fragebogen nicht gefunden", http.StatusNotFound)
+		return
+	}
+	b, err := json.MarshalIndent(fb, "", "  ")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+kuerzel(fb.Name)+`.json"`)
+	w.Write(append(b, '\n'))
 }
 
 func (a *App) export(w http.ResponseWriter, r *http.Request) {
@@ -359,7 +439,8 @@ func qrSVG(c *qr.Code) []byte {
 // ---------- Teilnehmende ----------
 
 func (a *App) schuelerConfig(w http.ResponseWriter, r *http.Request, u *Umfrage) {
-	json200(w, map[string]any{"kurs": u.Kurs, "titel": u.Bogen.Titel, "untertitel": u.Bogen.Untertitel, "fragen": u.Bogen.Fragen})
+	json200(w, map[string]any{"kurs": u.Kurs, "titel": u.Bogen.Titel, "untertitel": u.Bogen.Untertitel,
+		"fragen": u.Bogen.fuerTeilnehmende(), "art": u.Bogen.Art, "minFreitext": minFreitext})
 }
 
 var geraetMuster = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
@@ -370,21 +451,77 @@ func (a *App) eigeneAntworten(w http.ResponseWriter, r *http.Request, u *Umfrage
 		json200(w, map[string]any{"antworten": nil})
 		return
 	}
-	json200(w, map[string]any{"antworten": u.Eigene(g)})
+	antworten, name := u.Eigene(g)
+	json200(w, map[string]any{"antworten": antworten, "name": name})
 }
 
 func (a *App) antwort(w http.ResponseWriter, r *http.Request, u *Umfrage) {
 	var req struct {
 		Geraet    string                     `json:"geraet"`
+		Name      string                     `json:"name"`
 		Antworten map[string]json.RawMessage `json:"antworten"`
 	}
 	if !lesen(r, &req) || !geraetMuster.MatchString(req.Geraet) {
 		http.Error(w, "Ungültige Anfrage", http.StatusBadRequest)
 		return
 	}
-	if !u.Abgeben(req.Geraet, req.Antworten) {
-		http.Error(w, "Keine gültigen Antworten", http.StatusBadRequest)
+	if err := u.Abgeben(req.Geraet, req.Name, req.Antworten); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	json200(w, map[string]any{"ok": true})
+}
+
+func (a *App) fragerundeLesen(w http.ResponseWriter, r *http.Request, u *Umfrage) {
+	d, ok := u.Fragerunde(r.Header.Get("X-Geraet"), r.URL.Query().Get("f"))
+	if !ok {
+		http.Error(w, "Diese Fragerunde gibt es nicht.", http.StatusNotFound)
+		return
+	}
+	json200(w, d)
+}
+
+func (a *App) frageStellen(w http.ResponseWriter, r *http.Request, u *Umfrage) {
+	var req struct {
+		Geraet string `json:"geraet"`
+		F      string `json:"f"`
+		Text   string `json:"text"`
+	}
+	if !lesen(r, &req) || !geraetMuster.MatchString(req.Geraet) {
+		http.Error(w, "Ungültige Anfrage", http.StatusBadRequest)
+		return
+	}
+	if err := u.FrageStellen(req.Geraet, req.F, req.Text); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	json200(w, map[string]any{"ok": true})
+}
+
+func (a *App) abstimmen(w http.ResponseWriter, r *http.Request, u *Umfrage) {
+	var req struct {
+		Geraet string `json:"geraet"`
+		F      string `json:"f"`
+		K      string `json:"k"`
+	}
+	if !lesen(r, &req) || !geraetMuster.MatchString(req.Geraet) {
+		http.Error(w, "Ungültige Anfrage", http.StatusBadRequest)
+		return
+	}
+	json200(w, map[string]any{"ok": u.Abstimmen(req.Geraet, req.F, req.K)})
+}
+
+// POST /api/s/{code}/datei?f=…&endung=… – Rohdaten der Datei im Rumpf, Gerät im Kopf X-Geraet.
+func (a *App) dateiHochladen(w http.ResponseWriter, r *http.Request, u *Umfrage) {
+	g := r.Header.Get("X-Geraet")
+	if !geraetMuster.MatchString(g) {
+		http.Error(w, "Ungültige Anfrage", http.StatusBadRequest)
+		return
+	}
+	token, err := u.DateiSpeichern(g, r.URL.Query().Get("f"), r.URL.Query().Get("endung"), http.MaxBytesReader(w, r.Body, maxDatei+1))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	json200(w, map[string]any{"token": token})
 }

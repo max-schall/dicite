@@ -2,7 +2,7 @@
 
 dicite! ist ein kleines Programm für anonymes Feedback. Du startest es auf deinem Laptop, alle im Raum scannen einen QR-Code und füllen auf dem Handy einen kurzen Fragebogen aus. Die Antworten tauchen sofort auf den Folien am Beamer auf.
 
-Es läuft komplett im eigenen WLAN. Es braucht keine Installation, kein Konto und keinen Server im Internet, und die Antworten verlassen das eigene Gerät nicht. Namen werden nicht abgefragt und IP-Adressen nicht gespeichert. Freitext-Antworten zeigt dicite! erst, wenn mindestens fünf Leute geantwortet haben, damit niemand an seiner Schreibweise erkannt wird.
+Es läuft komplett im eigenen WLAN. Es braucht keine Installation, kein Konto und keinen Server im Internet, und die Antworten verlassen das eigene Gerät nicht. Namen werden nicht abgefragt (außer im Quiz, für die Bestenliste) und IP-Adressen nicht gespeichert. Freitext, Wortwolken, hochgeladene Bilder und Fragen aus der Fragerunde zeigt dicite! erst, wenn mindestens fünf Leute mitgemacht haben, damit niemand an seiner Schreibweise erkannt wird. Wer es bei einer kleinen Gruppe trotzdem sehen will, doppelklickt auf die Folie.
 
 ## Download
 
@@ -47,24 +47,42 @@ Handys und Laptop müssen im selben WLAN sein. Manche Gäste- oder Firmennetze l
 | ← | vorherige Folie |
 | F | Vollbild |
 | Q | QR-Code auf jeder Folie einblenden |
-| ↑ ↓ | durch Freitext-Antworten scrollen |
-| Klick auf eine Antwort | Freitext ausblenden, z. B. wenn etwas Unpassendes dabei ist |
+| ↑ ↓ | durch Freitext-Antworten, Dateien oder Fragen scrollen |
+| Klick auf eine Antwort | Freitext, Wort, Datei oder Frage ausblenden, z. B. wenn etwas Unpassendes dabei ist |
+| Doppelklick auf die Folie | Antworten schon vor der fünften zeigen (nochmal doppelklicken sperrt wieder) |
 | A | ausgeblendete Antworten wieder (blass) zeigen |
 | E | Ergebnisse als CSV speichern |
 | S | zurück zur Startseite |
 
 ## Eigene Fragebögen
 
-dicite! bringt keine fertigen Fragebögen mit. Du legst sie auf der Startseite über **Neuen Fragebogen erstellen** an oder nimmst einen vorhandenen als Vorlage. Fragebögen von anderen (`.json`-Dateien) legst du einfach in den Ordner `Fragen`. Pro Frage lässt sich wählen:
+dicite! bringt keine fertigen Fragebögen mit. Du legst sie auf der Startseite über **Neuen Fragebogen erstellen** an oder nimmst einen vorhandenen als Vorlage. Mit **Exportieren** wird ein Fragebogen zur Datei, die du weitergeben kannst; mit **Importieren** übernimmst du so eine Datei. Pro Frage lässt sich wählen:
 
 - **Skala:** z. B. 1 bis 5 mit Beschriftung an beiden Enden. Für Noten gibt es „Kleinere Zahl ist besser“.
+- **Mehrere Aussagen auf einer Skala:** z. B. „Tempo“, „Material“ und „Klima“ je von 1 bis 5. Auf der Folie als Balken oder als **Zielscheibe**, bei der die beste Zahl in der Mitte liegt.
 - **Eine Antwort wählen** und **Mehrere Antworten wählen:** mit eigenen Antworten oder fertigen Reihen wie „Ja / Häufig / Manchmal / Nein“.
-- **Freitext**
+- **Rangfolge:** Antworten mit Pfeilen sortieren. Die Folie zeigt den durchschnittlichen Platz.
+- **Punkte verteilen:** z. B. 100 Punkte auf mehrere Antworten. Die Folie zeigt die durchschnittlichen Punkte.
+- **Weiterempfehlung (0–10):** die bekannte Frage „Wie wahrscheinlich würdest du … empfehlen?“ mit Net Promoter Score auf der Folie.
+- **Freitext** und **Wortwolke** (bis zu fünf kurze Wörter pro Person, häufige Wörter erscheinen größer).
+- **Datum** und **Uhrzeit**, z. B. für Terminabfragen.
+- **Datei hochladen:** bis 10 MB, z. B. ein Foto vom Arbeitsergebnis. Bilder erscheinen auf der Folie, andere Dateien lassen sich herunterladen. Der Dateiname wird nicht gespeichert, die Dateien liegen im Ordner `Dateien`.
+- **Fragerunde:** Alle können live Fragen stellen und die Fragen der anderen mit ▲ unterstützen. Die Folie sortiert nach Stimmen.
 - **Zwischenüberschrift**, um längere Fragebögen zu gliedern.
+
+Jede Frage kann **Pflichtfrage** sein. Bei „Eine Antwort wählen“ lässt sich pro Antwort festlegen, wie es **danach** weitergeht: normal weiter, zu einer späteren Zwischenüberschrift springen oder fertig sein. So bekommen z. B. nur die eine Zusatzfrage, die „Nein“ gesagt haben.
+
+### Quiz
+
+Stellst du im Fragebogen die Art auf **Quiz**, geben alle am Handy zuerst einen Namen ein. Nur im Quiz werden Namen abgefragt. Bei „Eine Antwort wählen“ und „Mehrere Antworten wählen“ markierst du die richtigen Antworten; jede richtig beantwortete Frage bringt einen Punkt. Die Folien zeigen die richtige Antwort, am Ende kommt die Bestenliste. In der CSV-Datei stehen Name und Punkte mit dabei.
+
+### Vergleich mit der letzten Runde
+
+Startest du eine Gruppe mit **Neue Runde beginnen**, zeigen die Folien neben den neuen Ergebnissen die der letzten Runde, z. B. „Letzte Runde (12.03.2026): 3,8 ▲ +0,4“.
 
 ## Wo die Daten liegen
 
-Alles landet im Ordner `dicite` in deinem Benutzerordner. In `Antworten` liegt pro Gruppe und Fragebogen eine Datei, in `Fragen` die eigenen Fragebögen. Die CSV-Datei für Excel oder LibreOffice gibt es auf der letzten Folie oder auf der Startseite bei jeder Gruppe.
+Alles landet im Ordner `dicite` in deinem Benutzerordner. In `Antworten` liegt pro Gruppe und Fragebogen eine Datei, in `Fragen` die eigenen Fragebögen und in `Dateien` hochgeladene Dateien. Die CSV-Datei für Excel oder LibreOffice gibt es auf der letzten Folie oder auf der Startseite bei jeder Gruppe.
 
 Wer eine Gruppe auf der Startseite löscht, löscht nicht wirklich: Die Datei wird nur umbenannt (Endung `.geloescht`) und lässt sich zurückholen. Genauso bei „Neue Runde beginnen“, dort werden die alten Antworten archiviert.
 

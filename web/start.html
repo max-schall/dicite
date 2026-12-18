@@ -82,7 +82,8 @@
         <label class="feld" for="bogen">Fragebogen</label>
         <p id="keinBogen" class="keinbogen" hidden>Noch kein Fragebogen da. Leg zuerst einen an.</p>
         <select id="bogen" class="bogenwahl"></select>
-        <div class="bogenlinks"><a id="bearbeiten" href="/editor">Bearbeiten</a><a id="vorlage" href="/editor">Als Vorlage nutzen</a><a id="neuerBogen" href="/editor">Neuen Fragebogen erstellen</a></div>
+        <div class="bogenlinks"><a id="bearbeiten" href="/editor">Bearbeiten</a><a id="vorlage" href="/editor">Als Vorlage nutzen</a><a id="neuerBogen" href="/editor">Neuen Fragebogen erstellen</a><a id="exportieren" href="#" title="Fragebogen als Datei speichern, z. B. zum Weitergeben">Exportieren</a><a id="importieren" href="#" title="Fragebogen-Datei (.json) von jemand anderem übernehmen">Importieren</a></div>
+        <input type="file" id="importdatei" accept=".json,application/json" hidden>
 
         <label class="check">
           <input type="checkbox" id="neu">
@@ -130,20 +131,21 @@
   function render() {
     const sel = $("#bogen");
     sel.replaceChildren(...setup.frageboegen.map(b => el("option", {
-      value: b.ID, textContent: `${b.Name} · ${b.Fragen} ${b.Fragen === 1 ? "Frage" : "Fragen"}`
+      value: b.ID, textContent: `${b.Name} · ${b.Fragen} ${b.Fragen === 1 ? "Frage" : "Fragen"}${b.Quiz ? " · Quiz" : ""}`
     })));
     const gewuenscht = new URLSearchParams(location.search).get("bogen") || localStorage.getItem("dicite-bogen");
     if (gewuenscht && setup.frageboegen.some(b => b.ID === gewuenscht)) sel.value = gewuenscht;
     const leer = !setup.frageboegen.length;
     $("#keinBogen").hidden = !leer;
     sel.hidden = leer;
-    $("#bearbeiten").hidden = $("#vorlage").hidden = leer;
+    $("#bearbeiten").hidden = $("#vorlage").hidden = $("#exportieren").hidden = leer;
     $("#starten").disabled = leer;
     if (leer) $("#neuerBogen").className = "knopf";
     const bearbeiten = () => {
       $("#bearbeiten").href = "/editor?bogen=" + encodeURIComponent(sel.value);
       $("#vorlage").href = "/editor?vorlage=" + encodeURIComponent(sel.value);
       $("#vorlage").title = "Kopie dieses Fragebogens anlegen, das Original bleibt unverändert";
+      $("#exportieren").href = "/api/bogen/export?id=" + encodeURIComponent(sel.value);
     };
     sel.addEventListener("change", () => { localStorage.setItem("dicite-bogen", sel.value); bearbeiten(); });
     bearbeiten();
@@ -198,6 +200,21 @@
       el("p", {}, [el("b", { textContent: "Antworten und eigene Fragebögen: " }), el("code", { textContent: setup.ordner }), " (eigene Fragebögen als .json-Datei in den Ordner „Fragen“ legen, Anleitung liegt dort)."])
     );
   }
+
+  $("#importieren").addEventListener("click", (e) => { e.preventDefault(); $("#importdatei").click(); });
+  $("#importdatei").addEventListener("change", async () => {
+    const datei = $("#importdatei").files[0];
+    $("#importdatei").value = "";
+    if (!datei) return;
+    let bogen;
+    try { bogen = JSON.parse(await datei.text()); } catch { alert("Diese Datei ist kein dicite!-Fragebogen."); return; }
+    if (!bogen || !Array.isArray(bogen.fragen)) { alert("Diese Datei ist kein dicite!-Fragebogen."); return; }
+    const r = await post("/api/bogen", { bogen });
+    if (!r.ok) { alert("Importieren hat nicht geklappt: " + ((await r.text()).trim() || "unbekannter Fehler")); return; }
+    const neu = await r.json();
+    localStorage.setItem("dicite-bogen", neu.id);
+    location.href = "/?bogen=" + encodeURIComponent(neu.id);
+  });
 
   $("#beenden").addEventListener("click", async () => {
     if (!confirm("dicite! beenden? Laufende Umfragen werden geschlossen, alle Antworten bleiben gespeichert.")) return;

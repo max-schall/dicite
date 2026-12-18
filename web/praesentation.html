@@ -153,6 +153,78 @@
 
   #hilfe { position: fixed; left: 16px; bottom: 16px; z-index: 20; font: 14px/1.5 var(--sans); color: #ECEFE9; background: rgba(13,19,18,.88); padding: 10px 14px; border-radius: 10px; transition: opacity .6s; max-width: calc(100vw - 32px); }
   #hilfe.weg { opacity: 0; pointer-events: none; }
+
+  /* ---------- Vergleich mit der letzten Runde ---------- */
+  .vergleich { font-size: 26px; color: var(--ink-muted); margin-top: 28px; }
+  .vergleich b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .vergleich .plus { color: var(--scale-4); font-weight: 800; }
+  .vergleich .minus { color: var(--danger); font-weight: 800; }
+  .zeile .name small.vor, .mzeile .name small.vor { font-size: 22px; }
+  .marke.richtig { background: var(--accent); color: var(--on-accent); }
+
+  /* ---------- Matrix ---------- */
+  .matrixfolie .balken { gap: 14px; }
+  .mzeile { display: grid; grid-template-columns: 620px 1fr 230px; align-items: center; gap: 32px; }
+  .mzeile .name { font-size: 28px; font-weight: 800; line-height: 1.2; }
+  .mzeile .stapel { height: 52px; }
+  .mzeile .wert { font: 700 44px/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mzeile .wert small { font: 400 22px var(--sans); color: var(--ink-muted); margin-left: 8px; }
+  .skalalegende { display: flex; gap: 20px; justify-content: flex-end; padding-bottom: 8px; }
+
+  /* ---------- Zielscheibe ---------- */
+  .zielfolie .inhalt { gap: 72px; align-items: center; }
+  .zielfolie svg { flex: none; width: 640px; height: 640px; overflow: visible; }
+  .zielfolie .ring { stroke: var(--line); stroke-width: 2; }
+  .zielfolie .speiche { stroke: var(--line-strong); stroke-width: 2; }
+  .zielfolie .punkt { fill: var(--brand); stroke: var(--surface-raised); stroke-width: 3; transition: opacity .4s; }
+  .zielfolie .nummer-svg { font: 800 30px var(--sans); fill: var(--on-brand); text-anchor: middle; dominant-baseline: central; }
+  .zielfolie .nummer-kreis { fill: var(--brand); }
+  .zielfolie .ringzahl { font: 700 20px var(--sans); fill: var(--ink-muted); text-anchor: middle; dominant-baseline: central; }
+  .zielliste { flex: 1; display: flex; flex-direction: column; gap: 18px; }
+  .ziel { display: grid; grid-template-columns: 56px 1fr auto; gap: 20px; align-items: center; }
+  .ziel .nr { width: 56px; height: 56px; border-radius: 50%; background: var(--brand); color: var(--on-brand); display: grid; place-items: center; font: 800 28px var(--sans); }
+  .ziel .name { font-size: 30px; font-weight: 800; line-height: 1.2; }
+  .ziel .name small { display: block; font-size: 22px; font-weight: 400; color: var(--ink-muted); }
+  .ziel .wert { font: 700 48px/1 var(--display); font-variant-numeric: tabular-nums; }
+  .zielhinweis { font-size: 22px; color: var(--ink-muted); }
+
+  /* ---------- NPS ---------- */
+  .npsfolie .inhalt { gap: 112px; align-items: center; }
+  .npsfolie .gross { font: 700 208px/.9 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Wortwolke ---------- */
+  .wolke { flex: 1; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; align-items: center; gap: 12px 40px; overflow: hidden; padding: 0 40px; }
+  .wort { font-family: var(--display); font-weight: 700; line-height: 1.05; cursor: pointer; transition: font-size .6s, opacity .3s; }
+  .wort.aus { opacity: .3; text-decoration: line-through; }
+  .wort.neu { animation: rein .5s ease-out both; }
+
+  /* ---------- Dateien ---------- */
+  .galerie { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 300px; gap: 28px; overflow-y: auto; scrollbar-width: none; scroll-behavior: smooth; }
+  .galerie::-webkit-scrollbar { display: none; }
+  .kachel { position: relative; border-radius: var(--radius-lg); overflow: hidden; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-card); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  .kachel img { width: 100%; height: 100%; object-fit: contain; background: var(--surface-sunken); }
+  .kachel .typ { font: 800 56px var(--display); color: var(--brand); }
+  .kachel a { font: 700 24px var(--sans); color: var(--brand); }
+  .kachel.aus { opacity: .35; border-style: dashed; }
+  .kachel.neu { animation: rein .5s ease-out both; box-shadow: 0 0 0 3px var(--brand), var(--shadow-card); }
+
+  /* ---------- Fragerunde ---------- */
+  .rundenwand { flex: 1; column-count: 2; column-gap: 32px; overflow-y: auto; scrollbar-width: none; scroll-behavior: smooth; }
+  .rundenwand::-webkit-scrollbar { display: none; }
+  .rundenwand .karte { display: flex; gap: 28px; align-items: flex-start; }
+  .rundenwand .karte .txt { flex: 1; min-width: 0; }
+  .stimmen { flex: none; min-width: 96px; padding: 8px 16px; border-radius: var(--radius-md); background: var(--brand-tint); color: var(--brand); font: 800 32px var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Bestenliste ---------- */
+  .bestenliste .inhalt { flex-direction: column; justify-content: center; gap: 14px; }
+  .platzzeile { display: grid; grid-template-columns: 96px 520px 1fr 200px; align-items: center; gap: 28px; }
+  .platzzeile .rang { font: 700 48px/1 var(--display); color: var(--ink-muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .platzzeile .wer { font-size: 38px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .platzzeile .spur { height: 52px; }
+  .platzzeile .wert { font: 700 44px/1 var(--display); font-variant-numeric: tabular-nums; }
+  .platzzeile.erster .rang, .platzzeile.erster .wer { color: var(--accent-ink); }
+  .platzzeile.erster .fuellung { background: var(--accent); }
+  .frei-hinweis { display: block; font-size: 24px; color: var(--ink-muted); margin-top: 20px; }
 </style>
 </head>
 <body>
@@ -171,7 +243,7 @@
     <p>Q oder Esc zum Schließen</p>
   </div>
 </div>
-<div id="hilfe">← → Folien · F Vollbild · Q großer QR-Code · ↑ ↓ Freitext scrollen · Klick auf Freitext = ausblenden · A ausgeblendete zeigen · E als CSV speichern · S zur Startseite</div>
+<div id="hilfe">← → Folien · F Vollbild · Q großer QR-Code · ↑ ↓ Freitext scrollen · Klick auf Freitext = ausblenden · Doppelklick = Antworten schon vor der fünften zeigen · A ausgeblendete zeigen · E als CSV speichern · S zur Startseite</div>
 
 <script>
 (() => {
@@ -195,7 +267,43 @@
   const folien = [];
   const gesehen = new Set();
   const echteFragen = () => config.fragen.filter(f => f.typ !== "abschnitt");
-  const von = (f) => f.von || 1, bis = (f) => f.bis || 5;
+  const von = (f) => f.typ === "nps" ? 0 : (f.von || (f.bis ? 0 : 1)), bis = (f) => f.typ === "nps" ? 10 : (f.bis || 5);
+  const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Dicite": "1" }, body: JSON.stringify(body) });
+  const svgEl = (tag, attrs = {}) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+
+  // ---------- Vergleich mit der letzten Runde ----------
+  const vorher = (st, id) => st.vorher && st.vorher.fragen ? st.vorher.fragen[id] : null;
+  const rundeName = (st) => "Letzte Runde" + (st.vorher && st.vorher.datum ? " (" + st.vorher.datum + ")" : "");
+  function differenz(jetzt, alt, besserWennKleiner, nachkomma = 1) {
+    const d = jetzt - alt, n = el("span");
+    if (Math.abs(d) < Math.pow(10, -nachkomma) / 2) { n.textContent = " · gleich"; return n; }
+    const gut = besserWennKleiner ? d < 0 : d > 0;
+    n.className = gut ? "plus" : "minus";
+    n.textContent = ` ${d > 0 ? "▲ +" : "▼ −"}${zahl(Math.abs(d), nachkomma)}`;
+    return n;
+  }
+  function vergleichZeile(box, st, altWert, jetzt, besserWennKleiner, format = (x) => zahl(x), nachkomma = 1) {
+    box.replaceChildren();
+    if (altWert == null) { box.hidden = true; return; }
+    box.hidden = false;
+    box.append(rundeName(st) + ": ", el("b", null, format(altWert)));
+    if (jetzt != null) box.append(differenz(jetzt, altWert, besserWennKleiner, nachkomma));
+  }
+
+  // ---------- Sperre bis zur fünften Antwort ----------
+  function sperrText(p, d, was) {
+    p.replaceChildren(`${was} erscheinen erst ab ${stand.minFreitext} Antworten, damit niemand erkennbar ist.`, el("br"),
+      el("b", null, `Noch ${d.fehlt} ${d.fehlt === 1 ? "Antwort" : "Antworten"}.`), el("span", "frei-hinweis", "Doppelklick auf die Folie zeigt sie trotzdem."));
+  }
+  function freigabeBeiDoppelklick(folie, id) {
+    folie.addEventListener("dblclick", async (e) => {
+      if (e.target.closest(".karte, .wort, .kachel")) return;
+      window.getSelection()?.removeAllRanges();
+      const r = await post("/api/freigeben", { f: id });
+      if (r.ok) { const d = await r.json(); toast(d.frei ? "Antworten werden schon jetzt gezeigt" : "Wieder erst ab " + stand.minFreitext + " Antworten"); }
+    });
+  }
+  function umschalten(k) { return post("/api/ausblenden", { k }); }
 
   function skalieren() {
     const s = Math.min(innerWidth / 1920, innerHeight / 1080);
@@ -225,14 +333,18 @@
     return { node: f, ohneQr: true, update: (s) => { zz.textContent = s.gesamt; zw.textContent = antwortenWort(s.gesamt) + " bisher"; } };
   }
 
-  function kopf(f, nr, frage, zusatz) {
+  function kopf(f, nr, frage, zusatz, wort = antwortenWort) {
     const k = el("div", "kopf"), t = el("div");
-    t.append(el("p", "overline", `Frage ${nr} von ${echteFragen().length}` + (zusatz ? " · " + zusatz : "")), el("h2", null, frage));
-    const a = el("div", "anzahl"), b = el("b", null, "0"), w = el("span", null, " Antworten");
+    const ol = `Frage ${nr} von ${echteFragen().length}` + (zusatz ? " · " + zusatz : "");
+    const o = el("p", "overline", ol);
+    t.append(o, el("h2", null, frage));
+    const a = el("div", "anzahl"), b = el("b", null, "0"), w = el("span", null, " " + wort(0));
     a.append(b, w);
     k.append(t, a);
     f.append(k);
-    return (n) => { b.textContent = n; w.textContent = " " + antwortenWort(n); };
+    const setN = (n) => { b.textContent = n; w.textContent = " " + wort(n); };
+    setN.frei = (an) => { o.textContent = ol + (an ? " · vorzeitig gezeigt (Doppelklick sperrt wieder)" : ""); };
+    return setN;
   }
 
   function balkenZeile(name, unter) {
@@ -260,7 +372,8 @@
     achse.append(punkt);
     const enden = el("div", "achsenenden");
     enden.append(el("span", null, lo + (fr.links ? " · " + fr.links : "")), el("span", null, hi + (fr.rechts ? " · " + fr.rechts : "")));
-    s.append(gross, el("div", "was", fr.umgekehrt ? `Durchschnitt (${lo} bis ${hi}, kleiner ist besser)` : `Durchschnitt (${lo} bis ${hi})`), achse, enden);
+    const vgl = el("div", "vergleich");
+    s.append(gross, el("div", "was", fr.umgekehrt ? `Durchschnitt (${lo} bis ${hi}, kleiner ist besser)` : `Durchschnitt (${lo} bis ${hi})`), achse, enden, vgl);
     const b = el("div", "balken"), zeilen = [];
     const werte = []; for (let v = lo; v <= hi; v++) werte.push(v);
     if (!fr.umgekehrt) werte.reverse();                    // die beste Stufe steht oben
@@ -281,6 +394,8 @@
         if (avg != null && !fr.umgekehrt) gross.append(el("small", null, "/ " + hi));
         achse.classList.toggle("leer", avg == null);
         if (avg != null) punkt.style.left = ((avg - lo) / (hi - lo) * 100) + "%";
+        const alt = vorher(st, fr.id);
+        vergleichZeile(vgl, st, alt ? schnitt(fr, alt.counts).avg : null, avg, fr.umgekehrt);
         c.forEach((x, i) => {
           const r = zeilen[i];
           r.fu.style.width = (100 * x / max) + "%";
@@ -303,13 +418,15 @@
         const d = st.fragen[fr.id];
         const c = fr.optionen.map(o => d.counts[o] || 0);
         // Einfachauswahl: Anteil an allen Stimmen · Mehrfachauswahl: Anteil der Personen, die es angekreuzt haben
-        const n = d.n, max = Math.max(1, ...c), top = Math.max(...c);
+        const n = d.n, max = Math.max(1, ...c), top = Math.max(...c), alt = vorher(st, fr.id);
         setN(n);
         c.forEach((x, i) => {
-          const r = zeilen[i];
+          const r = zeilen[i], o = fr.optionen[i];
           r.fu.style.width = (100 * x / max) + "%";
-          r.n.textContent = fr.optionen[i];
-          if (n > 0 && x === top) r.n.append(el("br"), el("span", "marke", mehrfach ? "am häufigsten" : "meiste Stimmen"));
+          r.n.textContent = o;
+          if (alt && alt.n) r.n.append(el("small", "vor", `${rundeName(st)}: ${prozent(alt.counts[o] || 0, alt.n)}`));
+          if ((fr.richtig || []).includes(o)) r.n.append(el("br"), el("span", "marke richtig", "✓ richtig"));
+          else if (n > 0 && x === top && !(fr.richtig || []).length) r.n.append(el("br"), el("span", "marke", mehrfach ? "am häufigsten" : "meiste Stimmen"));
           r.w.textContent = prozent(x, n); r.w.append(el("small", null, `(${x})`));
         });
       }
@@ -325,16 +442,16 @@
     inh.append(wand, hinweis);
     f.append(inh);
     const karten = new Map();
+    freigabeBeiDoppelklick(f, fr.id);
     return {
       node: f, wand,
       update: (st) => {
         const d = st.fragen[fr.id];
         setN(d.anzahl);
+        setN.frei(d.frei && d.fehlt > 0);
         hinweisText.replaceChildren();
         if (d.gesperrt) {
-          const fehlt = st.minFreitext - st.gesamt;
-          hinweisText.append(`Freitext wird erst ab ${st.minFreitext} Antworten angezeigt, damit niemand erkennbar ist.`, el("br"),
-            el("b", null, `Noch ${fehlt} ${fehlt === 1 ? "Antwort" : "Antworten"}.`));
+          sperrText(hinweisText, d, "Freitext-Antworten");
         } else if (!d.items.some(it => zeigeAusgeblendete || !it.aus)) {
           hinweisText.append("Noch keine Antworten. Die ersten kommen meist in den letzten fünf Minuten.");
         }
@@ -352,9 +469,7 @@
           if (!k) {
             k = el("div", "karte", it.text);
             k.title = "Klicken zum Aus- oder Einblenden";
-            k.addEventListener("click", () => fetch("/api/ausblenden", {
-              method: "POST", headers: { "Content-Type": "application/json", "X-Dicite": "1" }, body: JSON.stringify({ k: it.k })
-            }));
+            k.addEventListener("click", () => umschalten(it.k));
             if (!ersterStand && !gesehen.has(id)) k.classList.add("neu");
             gesehen.add(id);
             karten.set(id, k);
@@ -367,6 +482,344 @@
     };
   }
 
+  // Gestapelte Verteilung einer Skala (wie in der Zusammenfassung)
+  function verteilung(bar, q, c) {
+    const n = c.reduce((a, x) => a + x, 0), lo = von(q), hi = bis(q);
+    bar.replaceChildren();
+    if (!n) { bar.className = "stapel frei"; bar.append(el("span", "nochnichts", "noch keine Antworten")); return; }
+    bar.className = "stapel";
+    c.forEach((x, i) => {
+      if (!x) return;
+      const v = lo + i, gut = q.umgekehrt ? (hi - v) / (hi - lo) : (v - lo) / (hi - lo), stufe = Math.round(gut * 4), p = 100 * x / n;
+      const seg = el("div", "seg", p >= 9 ? String(v) : "");
+      seg.style.flexBasis = p + "%"; seg.style.background = farbe(stufe); seg.style.color = textAuf(stufe);
+      seg.title = `${v}: ${x}`;
+      bar.append(seg);
+    });
+  }
+
+  function matrixFolie(fr, nr) {
+    const f = el("section", "folie matrixfolie");
+    const setN = kopf(f, nr, fr.frage, `Skala ${von(fr)} bis ${bis(fr)}` + (fr.umgekehrt ? ", kleiner ist besser" : ""));
+    const inh = el("div", "inhalt"), b = el("div", "balken");
+    const zeilen = fr.zeilen.map((z) => {
+      const row = el("div", "mzeile"), n = el("div", "name", z), bar = el("div", "stapel"), w = el("div", "wert", "–");
+      row.append(n, bar, w); b.append(row);
+      return { z, n, bar, w };
+    });
+    const enden = el("div", "achsenenden");
+    enden.append(el("span", null, von(fr) + (fr.links ? " · " + fr.links : "")), el("span", null, bis(fr) + (fr.rechts ? " · " + fr.rechts : "")));
+    b.append(enden);
+    inh.append(b); f.append(inh);
+    return {
+      node: f,
+      update: (st) => {
+        const d = st.fragen[fr.id], alt = vorher(st, fr.id);
+        setN(d.n);
+        zeilen.forEach(({ z, n, bar, w }) => {
+          const c = d.zeilen[z] || [], { avg } = schnitt(fr, c);
+          verteilung(bar, fr, c);
+          w.textContent = avg == null ? "–" : zahl(avg);
+          n.textContent = z;
+          const a = alt && alt.zeilen && alt.zeilen[z] ? schnitt(fr, alt.zeilen[z]).avg : null;
+          if (a != null) { const sm = el("small", "vor", `${rundeName(st)}: ${zahl(a)}`); if (avg != null) sm.append(differenz(avg, a, fr.umgekehrt)); n.append(sm); }
+        });
+      }
+    };
+  }
+
+  function zielscheibeFolie(fr, nr) {
+    const f = el("section", "folie zielfolie");
+    const setN = kopf(f, nr, fr.frage, "Zielscheibe");
+    const inh = el("div", "inhalt");
+    const S = 640, M = S / 2, R = 300, lo = von(fr), hi = bis(fr), k = hi - lo + 1, n = fr.zeilen.length;
+    const svg = svgEl("svg", { viewBox: `0 0 ${S} ${S}`, role: "img" });
+    svg.setAttribute("aria-label", "Zielscheibe: je näher an der Mitte, desto besser");
+    for (let b = k - 1; b >= 0; b--) svg.append(svgEl("circle", { cx: M, cy: M, r: R * (b + 1) / k, class: "ring", fill: b % 2 ? "var(--surface-sunken)" : "var(--surface-raised)" }));
+    const winkel = (i) => -Math.PI / 2 + i * 2 * Math.PI / n;
+    if (n > 1) for (let i = 0; i < n; i++) svg.append(svgEl("line", { x1: M, y1: M, x2: M + R * Math.cos(winkel(i)), y2: M + R * Math.sin(winkel(i)), class: "speiche" }));
+    // Bandnummer: 0 = Mitte (beste Stufe)
+    const band = (v) => { const gut = fr.umgekehrt ? (hi - v) / (hi - lo) : (v - lo) / (hi - lo); return Math.round((1 - gut) * (k - 1)); };
+    for (let v = lo; v <= hi; v++) {
+      const b = band(v), r = R * (b + .5) / k;
+      svg.append(Object.assign(svgEl("text", { x: M, y: M - r, class: "ringzahl" }), { textContent: v }));
+    }
+    const punkte = svgEl("g");
+    svg.append(punkte);
+    fr.zeilen.forEach((z, i) => {
+      const a = winkel(i + .5), r = R + 34;
+      svg.append(svgEl("circle", { cx: M + r * Math.cos(a), cy: M + r * Math.sin(a), r: 26, class: "nummer-kreis" }),
+        Object.assign(svgEl("text", { x: M + r * Math.cos(a), y: M + r * Math.sin(a), class: "nummer-svg" }), { textContent: i + 1 }));
+    });
+    const liste = el("div", "zielliste");
+    const eintraege = fr.zeilen.map((z, i) => {
+      const e = el("div", "ziel"), name = el("div", "name", z), w = el("div", "wert", "–");
+      e.append(el("div", "nr", String(i + 1)), name, w); liste.append(e);
+      return { z, name, w };
+    });
+    liste.append(el("div", "zielhinweis", `Je näher ein Punkt an der Mitte, desto besser (${fr.umgekehrt ? lo : hi}${fr.umgekehrt ? fr.links ? " · " + fr.links : "" : fr.rechts ? " · " + fr.rechts : ""}). Jeder Punkt ist eine Antwort.`));
+    inh.append(svg, liste); f.append(inh);
+    return {
+      node: f,
+      update: (st) => {
+        const d = st.fragen[fr.id], alt = vorher(st, fr.id);
+        setN(d.n);
+        punkte.replaceChildren();
+        fr.zeilen.forEach((z, i) => {
+          const c = d.zeilen[z] || [];
+          const start = winkel(i), breite = n > 1 ? 2 * Math.PI / n : 2 * Math.PI;
+          c.forEach((x, j) => {
+            const b = band(lo + j);
+            for (let m = 0; m < x; m++) {
+              // feste, gleichmäßige Verteilung im Feld, damit Punkte nicht springen
+              const a = start + breite * ((m + .5) / x * .8 + .1);
+              const r = R * (b + .3 + .4 * ((m * 7) % 5) / 4) / k;
+              punkte.append(svgEl("circle", { cx: M + r * Math.cos(a), cy: M + r * Math.sin(a), r: 9, class: "punkt" }));
+            }
+          });
+          const { avg } = schnitt(fr, c);
+          eintraege[i].w.textContent = avg == null ? "–" : zahl(avg);
+          eintraege[i].name.textContent = z;
+          const a = alt && alt.zeilen && alt.zeilen[z] ? schnitt(fr, alt.zeilen[z]).avg : null;
+          if (a != null) { const sm = el("small", null, `${rundeName(st)}: ${zahl(a)}`); if (avg != null) sm.append(differenz(avg, a, fr.umgekehrt)); eintraege[i].name.append(sm); }
+        });
+      }
+    };
+  }
+
+  function npsFolie(fr, nr) {
+    const f = el("section", "folie npsfolie skalafolie");
+    const setN = kopf(f, nr, fr.frage, "Weiterempfehlung");
+    const inh = el("div", "inhalt"), s = el("div", "schnitt"), gross = el("div", "gross", "–"), vgl = el("div", "vergleich");
+    s.append(gross, el("div", "was", "Net Promoter Score: Anteil 9–10 minus Anteil 0–6 (von −100 bis +100)"), vgl);
+    const b = el("div", "balken");
+    const gruppen = [["Begeistert", "9 bis 10", 9, 10, 4], ["Unentschieden", "7 bis 8", 7, 8, 2], ["Kritisch", "0 bis 6", 0, 6, 0]]
+      .map(([name, unter, a, z, stufe]) => { const r = balkenZeile(name, unter); r.fu.style.background = farbe(stufe); b.append(r.z); return { r, a, z }; });
+    inh.append(s, b); f.append(inh);
+    const wert = (c) => { const n = c.reduce((x, y) => x + y, 0); if (!n) return null; const sum = (a, z) => c.slice(a, z + 1).reduce((x, y) => x + y, 0); return Math.round(100 * (sum(9, 10) - sum(0, 6)) / n); };
+    const mitZeichen = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x);
+    return {
+      node: f,
+      update: (st) => {
+        const c = st.fragen[fr.id].counts, n = c.reduce((x, y) => x + y, 0), w = wert(c);
+        setN(n);
+        gross.textContent = w == null ? "–" : mitZeichen(w);
+        const teile = gruppen.map(({ a, z }) => c.slice(a, z + 1).reduce((x, y) => x + y, 0)), max = Math.max(1, ...teile);
+        gruppen.forEach(({ r }, i) => { r.fu.style.width = (100 * teile[i] / max) + "%"; r.w.textContent = prozent(teile[i], n); r.w.append(el("small", null, `(${teile[i]})`)); });
+        const alt = vorher(st, fr.id);
+        vergleichZeile(vgl, st, alt ? wert(alt.counts) : null, w, false, mitZeichen, 0);
+      }
+    };
+  }
+
+  // Für Rangfolge, Punkte, Datum, Uhrzeit: Balken werden bei jeder Änderung neu sortiert.
+  function sortierteBalkenFolie(fr, nr, zusatz, zeilenVon) {
+    const f = el("section", "folie auswahlfolie mehrfachfolie");
+    const setN = kopf(f, nr, fr.frage, zusatz);
+    const inh = el("div", "inhalt"), b = el("div", "balken");
+    const hinweis = el("div", "hinweisfeld"), hp = el("p", null, "Noch keine Antworten.");
+    hinweis.append(motiv([48, 80, 112, 64], 2), hp);
+    inh.append(b, hinweis); f.append(inh);
+    return {
+      node: f,
+      update: (st) => {
+        const d = st.fragen[fr.id], zeilen = zeilenVon(d, st);
+        setN(d.n);
+        hinweis.style.display = d.n ? "none" : ""; b.style.display = d.n ? "" : "none";
+        const max = Math.max(1e-9, ...zeilen.map(z => z.balken));
+        b.replaceChildren(...zeilen.map((z, i) => {
+          const r = balkenZeile(z.name, z.unter);
+          if (i === 0 && d.n && z.marke) r.n.append(el("br"), el("span", "marke", z.marke));
+          requestAnimationFrame(() => (r.fu.style.width = (100 * z.balken / max) + "%"));
+          r.w.textContent = z.wert; if (z.klein) r.w.append(el("small", null, z.klein));
+          return r.z;
+        }));
+      }
+    };
+  }
+
+  const rangfolgeFolie = (fr, nr) => sortierteBalkenFolie(fr, nr, "Rangfolge", (d, st) => {
+    const alt = vorher(st, fr.id);
+    return fr.optionen.map(o => ({
+      name: o, balken: d.punkte[o] || 0, platz: d.platz[o],
+      unter: alt && alt.platz && alt.platz[o] ? `${rundeName(st)}: Ø Platz ${zahl(alt.platz[o])}` : "",
+      wert: d.platz[o] ? zahl(d.platz[o]) : "–", klein: "Ø Platz", marke: "Platz 1"
+    })).sort((a, b) => (a.platz || 99) - (b.platz || 99));
+  });
+
+  const punkteFolie = (fr, nr) => sortierteBalkenFolie(fr, nr, `${fr.summe || 100} Punkte verteilt`, (d, st) => {
+    const alt = vorher(st, fr.id);
+    return fr.optionen.map(o => ({
+      name: o, balken: d.n ? d.summe[o] / d.n : 0,
+      unter: alt && alt.n ? `${rundeName(st)}: Ø ${zahl((alt.summe[o] || 0) / alt.n, 0)}` : "",
+      wert: d.n ? zahl(d.summe[o] / d.n, 0) : "–", klein: "Ø Punkte", marke: "die meisten Punkte"
+    })).sort((a, b) => b.balken - a.balken);
+  });
+
+  const zeitFolie = (fr, nr) => sortierteBalkenFolie(fr, nr, fr.typ === "datum" ? "Datum" : "Uhrzeit", (d) => {
+    const top = Object.entries(d.counts).sort((a, b) => b[1] - a[1]).slice(0, 10), max = Math.max(0, ...top.map(x => x[1]));
+    const name = (v) => fr.typ === "datum"
+      ? new Date(v + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "long", year: "numeric" })
+      : v + " Uhr";
+    return top.sort((a, b) => a[0] < b[0] ? -1 : 1).map(([v, x]) => ({
+      name: name(v), balken: x, wert: prozent(x, d.n), klein: `(${x})`, unter: x === max && d.n > 1 ? "am häufigsten" : ""
+    }));
+  });
+
+  function woerterFolie(fr, nr) {
+    const f = el("section", "folie woerterfolie");
+    const setN = kopf(f, nr, fr.frage, "Wortwolke");
+    const inh = el("div", "inhalt"), wolke = el("div", "wolke");
+    const hinweis = el("div", "hinweisfeld"), hp = el("p");
+    hinweis.append(motiv([48, 80, 112, 64], 2), hp);
+    inh.append(wolke, hinweis); f.append(inh);
+    freigabeBeiDoppelklick(f, fr.id);
+    const knoten = new Map();
+    return {
+      node: f,
+      update: (st) => {
+        const d = st.fragen[fr.id];
+        setN(d.anzahl); setN.frei(d.frei && d.fehlt > 0);
+        const sichtbar = d.woerter.filter(w => zeigeAusgeblendete || !w.aus).slice(0, 60);
+        if (d.gesperrt) sperrText(hp, d, "Die Wörter");
+        else hp.textContent = "Noch keine Wörter.";
+        const leer = !sichtbar.length;
+        hinweis.style.display = leer ? "" : "none"; wolke.style.display = leer ? "none" : "";
+        const max = Math.max(1, ...sichtbar.map(w => w.n)), minN = Math.min(...sichtbar.map(w => w.n), max);
+        // größte Wörter in die Mitte
+        const reihe = [];
+        sichtbar.forEach((w, i) => (i % 2 ? reihe.push(w) : reihe.unshift(w)));
+        const behalten = new Set();
+        reihe.forEach((w, i) => {
+          behalten.add(w.k);
+          let n = knoten.get(w.k);
+          if (!n) {
+            n = el("span", "wort");
+            n.title = "Klicken zum Aus- oder Einblenden";
+            n.addEventListener("click", () => umschalten(n.dataset.k));
+            if (!ersterStand) n.classList.add("neu");
+            knoten.set(w.k, n);
+          }
+          n.dataset.k = w.k;
+          n.textContent = w.w;
+          const t = max === minN ? 1 : (w.n - minN) / (max - minN);
+          n.style.fontSize = Math.round(40 + t * 90) + "px";
+          n.style.color = w.n === max && max > 1 ? "var(--accent-ink)" : farbe(2 + Math.round(t * 2));
+          n.title = `${w.w}: ${w.n}× · Klicken zum Aus- oder Einblenden`;
+          n.classList.toggle("aus", w.aus);
+          wolke.append(n);
+        });
+        for (const [k, n] of knoten) if (!behalten.has(k)) { n.remove(); knoten.delete(k); }
+      }
+    };
+  }
+
+  function dateiFolie(fr, nr) {
+    const f = el("section", "folie dateifolie");
+    const setN = kopf(f, nr, fr.frage, "Dateien");
+    const inh = el("div", "inhalt"), galerie = el("div", "galerie");
+    const hinweis = el("div", "hinweisfeld"), hp = el("p");
+    hinweis.append(motiv([48, 80, 112, 64], 2), hp);
+    inh.append(galerie, hinweis); f.append(inh);
+    freigabeBeiDoppelklick(f, fr.id);
+    const kacheln = new Map();
+    return {
+      node: f, wand: galerie,
+      update: (st) => {
+        const d = st.fragen[fr.id];
+        setN(d.anzahl); setN.frei(d.frei && d.fehlt > 0);
+        if (d.gesperrt) sperrText(hp, d, "Dateien");
+        else hp.textContent = "Noch keine Dateien.";
+        const sichtbar = d.items.slice().reverse().filter(it => zeigeAusgeblendete || !it.aus);
+        const leer = !sichtbar.length;
+        hinweis.style.display = leer ? "" : "none"; galerie.style.display = leer ? "none" : "";
+        const behalten = new Set();
+        sichtbar.forEach((it) => {
+          const id = it.k + ":" + it.t;
+          behalten.add(id);
+          let k = kacheln.get(id);
+          if (!k) {
+            k = el("div", "kachel");
+            if (it.bild) { const img = el("img"); img.src = it.url; img.alt = "Hochgeladenes Bild"; k.append(img); }
+            else { const a = el("a", null, "Herunterladen"); a.href = it.url; a.addEventListener("click", (e) => e.stopPropagation()); k.append(el("div", "typ", it.pdf ? "PDF" : "Datei"), a); }
+            k.title = "Klicken zum Aus- oder Einblenden";
+            k.addEventListener("click", () => umschalten(it.k));
+            if (!ersterStand && !gesehen.has(id)) k.classList.add("neu");
+            gesehen.add(id);
+            kacheln.set(id, k);
+          }
+          k.classList.toggle("aus", it.aus);
+          galerie.append(k);
+        });
+        for (const [id, k] of kacheln) if (!behalten.has(id)) { k.remove(); kacheln.delete(id); }
+      }
+    };
+  }
+
+  function rundeFolie(fr, nr) {
+    const f = el("section", "folie rundenfolie");
+    const setN = kopf(f, nr, fr.frage, "Fragerunde · auf dem Handy abstimmen", (n) => n === 1 ? "Frage" : "Fragen");
+    const inh = el("div", "inhalt"), wand = el("div", "rundenwand");
+    const hinweis = el("div", "hinweisfeld"), hp = el("p");
+    hinweis.append(motiv([48, 80, 112, 64], 2), hp);
+    inh.append(wand, hinweis); f.append(inh);
+    freigabeBeiDoppelklick(f, fr.id);
+    const karten = new Map();
+    return {
+      node: f, wand,
+      update: (st) => {
+        const d = st.fragen[fr.id];
+        setN(d.anzahl); setN.frei(d.frei && d.fehlt > 0);
+        if (d.gesperrt) sperrText(hp, d, "Die Fragen");
+        else hp.textContent = "Noch keine Fragen. Auf dem Handy lassen sich Fragen stellen und die der anderen unterstützen.";
+        const sichtbar = d.items.filter(it => zeigeAusgeblendete || !it.aus);
+        const leer = !sichtbar.length;
+        hinweis.style.display = leer ? "" : "none"; wand.style.display = leer ? "none" : "";
+        const behalten = new Set();
+        sichtbar.forEach((it) => {
+          behalten.add(it.k);
+          let k = karten.get(it.k);
+          if (!k) {
+            k = el("div", "karte");
+            k.append(el("div", "txt", it.text), el("div", "stimmen"));
+            k.title = "Klicken zum Aus- oder Einblenden";
+            k.addEventListener("click", () => umschalten(it.k));
+            if (!ersterStand && !gesehen.has(it.k)) k.classList.add("neu");
+            gesehen.add(it.k);
+            karten.set(it.k, k);
+          }
+          k.lastChild.textContent = "▲ " + it.stimmen;
+          k.classList.toggle("aus", it.aus);
+          wand.append(k);
+        });
+        for (const [id, k] of karten) if (!behalten.has(id)) { k.remove(); karten.delete(id); }
+      }
+    };
+  }
+
+  function bestenlisteFolie() {
+    const f = el("section", "folie bestenliste");
+    const k = el("div", "kopf"), t = el("div");
+    t.append(el("p", "overline", "Quiz"), el("h2", null, "Bestenliste"));
+    k.append(t); f.append(k);
+    const inh = el("div", "inhalt"); f.append(inh);
+    return {
+      node: f,
+      update: (st) => {
+        const l = st.bestenliste || [], max = Math.max(1, st.maxPunkte || 0);
+        if (!l.length) { inh.replaceChildren(el("div", "hinweisfeld", null)); inh.firstChild.append(motiv([48, 80, 112, 64], 2), el("p", null, "Noch niemand hat abgegeben.")); return; }
+        inh.replaceChildren(...l.slice(0, 10).map((e) => {
+          const rang = 1 + l.filter(x => x.punkte > e.punkte).length;
+          const z = el("div", "platzzeile" + (rang === 1 ? " erster" : ""));
+          const spur = el("div", "spur"), fu = el("div", "fuellung"); spur.append(fu);
+          requestAnimationFrame(() => (fu.style.width = (100 * e.punkte / max) + "%"));
+          z.append(el("div", "rang", rang + "."), el("div", "wer", e.name), spur, el("div", "wert", `${e.punkte} / ${st.maxPunkte}`));
+          return z;
+        }));
+      }
+    };
+  }
+
   function abschnittFolie(fr, teil) {
     const f = el("section", "folie gruen abschnitt");
     f.append(el("p", "overline", "Teil " + teil), el("h1", null, fr.titel));
@@ -374,7 +827,12 @@
   }
 
   function ueberblickFolien() {
-    const fr = echteFragen().filter(x => x.typ === "skala" || x.typ === "auswahl");
+    // Skalen, Einfachauswahl und jede Aussage einer Matrix bekommen eine Zeile
+    const fr = [];
+    for (const x of echteFragen()) {
+      if (x.typ === "skala" || x.typ === "auswahl") fr.push({ ...x, werte: (d) => d.counts });
+      if (x.typ === "matrix") x.zeilen.forEach(z => fr.push({ ...x, typ: "skala", frage: x.frage + " – " + z, werte: (d) => d.zeilen[z] || [] }));
+    }
     const PRO_SEITE = 6, seiten = Math.ceil(fr.length / PRO_SEITE), out = [];
     for (let s = 0; s < seiten; s++) {
       const teil = fr.slice(s * PRO_SEITE, (s + 1) * PRO_SEITE);
@@ -404,16 +862,17 @@
       out.push({
         node: f,
         update: (st) => zeilen.forEach(({ q, bar }) => {
-          const d = st.fragen[q.id];
+          const d = st.fragen[q.id], alt = vorher(st, q.id);
           bar.replaceChildren();
           if (q.typ === "skala") {
             bar.className = "stapel frei";
-            const { n, avg } = schnitt(q, d.counts), lo = von(q), hi = bis(q);
+            const { n, avg } = schnitt(q, q.werte(d)), lo = von(q), hi = bis(q);
+            const a = alt ? schnitt(q, q.werte(alt)).avg : null;
             const w = el("div", "skalawert"), mini = el("div", "mini"), i = el("i");
             if (avg != null) i.style.width = ((q.umgekehrt ? hi - avg : avg - lo) / (hi - lo) * 100) + "%";
             mini.append(i);
             w.append(el("b", null, avg == null ? "–" : zahl(avg)),
-              el("span", null, avg == null ? "noch keine Antworten" : (q.umgekehrt ? `${lo} = am besten` : `von ${hi}`) + ` · ${n} ${antwortenWort(n)}`), mini);
+              el("span", null, avg == null ? "noch keine Antworten" : (q.umgekehrt ? `${lo} = am besten` : `von ${hi}`) + ` · ${n} ${antwortenWort(n)}` + (a != null ? ` · letzte Runde ${zahl(a)}` : "")), mini);
             bar.append(w);
             return;
           }
@@ -448,12 +907,17 @@
     for (const fr of config.fragen) {
       if (fr.typ === "abschnitt") { folien.push(abschnittFolie(fr, ++teil)); continue; }
       nr++;
-      folien.push(fr.typ === "skala" ? skalaFolie(fr, nr)
-        : fr.typ === "auswahl" ? auswahlFolie(fr, nr)
-        : fr.typ === "mehrfach" ? auswahlFolie(fr, nr, true)
-        : textFolie(fr, nr));
+      const bauer = {
+        skala: skalaFolie, auswahl: auswahlFolie, mehrfach: (x, n) => auswahlFolie(x, n, true),
+        matrix: (x, n) => x.darstellung === "zielscheibe" ? zielscheibeFolie(x, n) : matrixFolie(x, n),
+        nps: npsFolie, rangfolge: rangfolgeFolie, punkte: punkteFolie, datum: zeitFolie, uhrzeit: zeitFolie,
+        woerter: woerterFolie, datei: dateiFolie, fragerunde: rundeFolie
+      }[fr.typ] || textFolie;
+      folien.push(bauer(fr, nr));
     }
-    folien.push(...ueberblickFolien(), dankeFolie());
+    folien.push(...ueberblickFolien());
+    if (config.art === "quiz") folien.push(bestenlisteFolie());
+    folien.push(dankeFolie());
     folien.forEach(x => $("#folien").append(x.node));
     $("#fussurl").textContent = config.anzeige;
     $("#grossurl").textContent = config.anzeige;
