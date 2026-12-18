@@ -1,7 +1,7 @@
-// Dicite! – anonymes Unterrichtsfeedback im lokalen Netz.
+// Dicite! – anonymes Live-Feedback im lokalen Netz.
 //
 // Ein Programm ohne Voraussetzungen: Doppelklick startet einen kleinen Webserver,
-// öffnet den Browser mit der Startseite, und Schülerinnen und Schüler antworten
+// öffnet den Browser mit der Startseite, und alle Teilnehmenden antworten
 // per QR-Code mit dem Handy.
 package main
 
@@ -26,8 +26,6 @@ import (
 	"time"
 )
 
-var version = "dev"
-
 //go:embed web
 var webFS embed.FS
 
@@ -35,7 +33,7 @@ var webFS embed.FS
 var fragenFS embed.FS
 
 type App struct {
-	ordner              string // Datenordner der Lehrkraft
+	ordner              string // Datenordner
 	wunschPort          int
 	port                int // 0, solange Dicite! noch nicht gestartet ist
 	ip                  string
@@ -106,7 +104,7 @@ Fragen anpassen, Dicite! neu laden (Startseite im Browser aktualisieren).
 
 Fragetypen ("typ"):
   skala      Zahlen von "von" bis "bis" (Standard 1–5), mit Beschriftung "links"/"rechts".
-             "umgekehrt": true, wenn kleiner besser ist (z. B. Schulnoten 1–6).
+             "umgekehrt": true, wenn kleiner besser ist (z. B. Noten 1–6).
   auswahl    genau eine der "optionen"
   mehrfach   beliebig viele der "optionen"
   text       freie Antwort

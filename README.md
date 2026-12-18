@@ -2,9 +2,9 @@
 
 **Dicite – lateinisch für „Sagt es!“**
 
-Dicite! ist anonymes Unterrichtsfeedback für Schulen. Die Lehrkraft startet ein Programm,
-die Klasse scannt einen QR-Code und antwortet mit dem Handy. Die Ergebnisse erscheinen
-live auf den Folien am Beamer.
+Dicite! sammelt anonymes Feedback in Echtzeit – im Kurs, im Workshop, im Team oder auf einer Veranstaltung.
+Ein Programm starten, alle scannen einen QR-Code und antworten mit dem Handy.
+Die Ergebnisse erscheinen live auf den Folien am Beamer.
 
 - **Keine Voraussetzungen:** eine Programmdatei je Betriebssystem, keine Installation, kein Konto, keine Cloud.
 - **Anonym:** keine Namen, keine IP-Adressen. Freitext erscheint erst ab 5 Antworten.
@@ -23,7 +23,7 @@ live auf den Folien am Beamer.
    | Linux | `dicite-linux` (ARM: `dicite-linux-arm`) |
 
 2. Doppelklick. Ein kleines Begrüßungsfenster öffnet sich. **Dicite! starten** – die Startseite öffnet sich im Browser.
-3. Kurs eingeben, Fragebogen wählen, **Umfrage starten**. Die Präsentation öffnet sich: `F` für Vollbild.
+3. Gruppe eingeben (z. B. „Workshop März“), Fragebogen wählen, **Umfrage starten**. Die Präsentation öffnet sich: `F` für Vollbild.
 4. **Beenden:** im Begrüßungsfenster oder auf der Startseite **Dicite! beenden** – oder einfach das Begrüßungsfenster schließen.
    Antworten sind immer schon gespeichert. Ein zweiter Doppelklick, während Dicite! läuft, öffnet nur das Fenster wieder.
 
@@ -62,9 +62,9 @@ Im Editor lassen sich Fragen, Antworten und Antwortarten frei festlegen und sort
 
 | Antwortart | Beispiel |
 |---|---|
-| Skala (Zahlen) | 1–5 „gar nicht“ … „sehr“, oder Schulnoten 1–6 („Kleinere Zahl ist besser“) |
+| Skala (Zahlen) | 1–5 „gar nicht“ … „sehr“, oder Noten 1–6 („Kleinere Zahl ist besser“) |
 | Eine Antwort wählen | Ja / Häufig / Manchmal / Nein – mit Vorlagen für häufige Antwortreihen |
-| Mehrere Antworten wählen | „Was hat beim Lernen geholfen?“ |
+| Mehrere Antworten wählen | „Was war besonders hilfreich?“ |
 | Freitext | erscheint auf den Folien erst ab 5 Antworten |
 | Zwischenüberschrift | gliedert den Fragebogen in Teile |
 
@@ -74,14 +74,14 @@ Eine Vorschau zeigt jede Frage so, wie sie auf dem Handy aussieht.
 
 Alles liegt im Ordner **`Dicite`** im Benutzerordner:
 
-- `Antworten/` – eine Datei je Kurs und Fragebogen. Antworten bleiben über Neustarts erhalten.
+- `Antworten/` – eine Datei je Gruppe und Fragebogen. **Löschen** auf der Startseite entfernt eine Gruppe aus der Liste (die Datei bleibt als `….geloescht` zur Sicherheit liegen). Antworten bleiben über Neustarts erhalten.
   „Neue Runde beginnen“ archiviert sie und startet leer.
 - `Fragen/` – die eigenen Fragebögen als `.json`-Datei (lassen sich auch von Hand bearbeiten, siehe `LIESMICH.txt` dort).
 
 ### Wenn sich Handys nicht verbinden
 
-Manche Schul-WLANs trennen Geräte voneinander. Dann den Hotspot eines Handys nutzen:
-Laptop und Schülerhandys verbinden sich damit, danach Dicite! neu starten.
+Manche WLANs (z. B. Gäste- oder Firmennetze) trennen Geräte voneinander. Dann den Hotspot eines Handys nutzen:
+Laptop und alle Handys verbinden sich damit, danach Dicite! neu starten.
 
 ## Entwickeln
 
@@ -97,9 +97,9 @@ Aufbau:
 | Pfad | Inhalt |
 |---|---|
 | `main.go` | Start, Datenordner, Netzwerk, Browser öffnen, nur eine Instanz |
-| `handler.go` | Webserver: Lehrkraft-Seiten (nur vom eigenen Rechner), Schüler-Seiten (mit Zufallscode) |
+| `handler.go` | Webserver: Seiten für die Leitung (nur vom eigenen Rechner), Seiten für Teilnehmende (mit Zufallscode) |
 | `umfrage.go` | Fragebögen, Antworten, Live-Stand, CSV |
-| `editor.go` | eigene Fragebögen speichern und löschen, Beenden |
+| `editor.go` | eigene Fragebögen speichern und löschen, Gruppen löschen, Beenden |
 | `fenster.go` | Begrüßungsfenster, Start auf Knopfdruck, Ende beim Schließen |
 | `web/` | Startseite, Präsentation, Handy-Formular, Designsystem (Schriften, Logos, `dicite.css`) |
 | `fragen/` | eingebaute Fragebögen |
@@ -109,6 +109,6 @@ Aufbau:
 | `build/icons/` | das App-Symbol als PNG in allen Größen |
 
 Gestaltung nach dem Dicite!-Designsystem (Tabula-Grün, Cera-Amber, Fraunces und Nunito).
-Bewusste Abweichung: Der ausführliche Fragebogen enthält eine Schulnote (1–6).
+Bewusste Abweichung: Der ausführliche Fragebogen enthält eine Note (1–6).
 
 Für einen Rechner ohne Bildschirm: `dicite-linux --kein-browser` startet sofort ohne Fenster (Beenden mit `Strg+C`).

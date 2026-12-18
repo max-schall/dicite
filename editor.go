@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// Eigene Fragebögen liegen als JSON-Dateien im Ordner „Fragen“ der Lehrkraft.
+// Eigene Fragebögen liegen als JSON-Dateien im Ordner „Fragen“ im Datenordner.
 
 func (a *App) eigeneDatei(id string) string {
 	dateien, _ := filepath.Glob(filepath.Join(a.ordner, "Fragen", "*.json"))
@@ -166,4 +166,39 @@ func (a *App) beenden(w http.ResponseWriter, r *http.Request) {
 	}
 	fmt.Println("  Dicite! wurde über die Startseite beendet.")
 	go func() { time.Sleep(300 * time.Millisecond); os.Exit(0) }()
+}
+
+// POST /api/kurs/loeschen {kurs, fragebogen} – entfernt eine Gruppe aus der Liste.
+// Die Datei wird nur umbenannt (…json.<Zeit>.geloescht) und lässt sich so notfalls zurückholen.
+func (a *App) kursLoeschen(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Kurs       string `json:"kurs"`
+		Fragebogen string `json:"fragebogen"`
+	}
+	if !lesen(r, &req) || strings.TrimSpace(req.Kurs) == "" || !idMuster.MatchString(strings.TrimPrefix(req.Fragebogen, "eigen-")) {
+		http.Error(w, "Ungültige Anfrage", http.StatusBadRequest)
+		return
+	}
+	pfad := a.datenPfad(req.Kurs, req.Fragebogen)
+	if _, err := os.Stat(pfad); err != nil {
+		http.Error(w, "Diese Gruppe gibt es nicht mehr.", http.StatusNotFound)
+		return
+	}
+	// Läuft die Umfrage gerade, wird sie beendet.
+	a.mu.Lock()
+	var alt *Umfrage
+	if a.aktiv != nil && a.aktiv.pfad == pfad {
+		alt, a.aktiv = a.aktiv, nil
+	}
+	a.mu.Unlock()
+	if alt != nil {
+		close(alt.ende)
+	}
+	ziel := pfad + "." + time.Now().Format("2006-01-02-150405") + ".geloescht"
+	if err := os.Rename(pfad, ziel); err != nil {
+		http.Error(w, "Löschen fehlgeschlagen: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	fmt.Println("  Gruppe gelöscht: " + req.Kurs)
+	json200(w, map[string]any{"ok": true})
 }

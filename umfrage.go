@@ -32,7 +32,7 @@ type Frage struct {
 	Optionen  []string `json:"optionen,omitempty"`
 	Von       int      `json:"von,omitempty"`
 	Bis       int      `json:"bis,omitempty"`
-	Umgekehrt bool     `json:"umgekehrt,omitempty"` // kleiner = besser (Schulnoten)
+	Umgekehrt bool     `json:"umgekehrt,omitempty"` // kleiner = besser (z. B. Noten)
 	Links     string   `json:"links,omitempty"`
 	Rechts    string   `json:"rechts,omitempty"`
 }
@@ -51,7 +51,7 @@ func (f Frage) bis() int {
 	return f.Bis
 }
 
-// Fragebogen ist eine JSON-Datei in fragen/ oder im Ordner „Fragen“ der Lehrkraft.
+// Fragebogen ist eine JSON-Datei in fragen/ oder im Ordner „Fragen“ im Datenordner.
 type Fragebogen struct {
 	ID         string  `json:"-"`
 	Name       string  `json:"name"`
@@ -118,7 +118,7 @@ type datei struct {
 	Ausgeblendet []string            `json:"ausgeblendet"`
 }
 
-// Umfrage hält alle Antworten eines Kurses mit einem Fragebogen.
+// Umfrage hält alle Antworten einer Gruppe mit einem Fragebogen.
 type Umfrage struct {
 	Kurs   string
 	Bogen  *Fragebogen

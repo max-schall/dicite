@@ -34,7 +34,7 @@ func (a *App) fensterBetrieb() {
 		}
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/fenster", ln.Addr().(*net.TCPAddr).Port)
-	fmt.Println("\n  Dicite! " + version + " – Begrüßungsfenster: " + url)
+	fmt.Println("\n  Dicite! – Begrüßungsfenster: " + url)
 	fmt.Println("  Wird das Fenster geschlossen, endet Dicite!.")
 	go fensterOeffnen(url, a.ordner)
 	srv := &http.Server{Handler: a.routen(), ReadHeaderTimeout: 10 * time.Second}
@@ -105,7 +105,6 @@ func (a *App) fensterStatus(w http.ResponseWriter, r *http.Request) {
 		"adresse": fmt.Sprintf("%s:%d", ip, port),
 		"netz":    ip != "127.0.0.1",
 		"ordner":  a.ordner,
-		"version": version,
 	})
 }
 

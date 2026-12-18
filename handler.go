@@ -20,7 +20,7 @@ func (a *App) routen() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(statisch)))
 
-	// Lehrkraft (nur auf diesem Rechner)
+	// Leitung der Umfrage (nur auf diesem Rechner)
 	mux.HandleFunc("GET /{$}", a.nurLehrkraft(seite("start.html")))
 	mux.HandleFunc("GET /praesentation", a.nurLehrkraft(seite("praesentation.html")))
 	mux.HandleFunc("GET /api/setup", a.nurLehrkraft(a.setup))
@@ -34,6 +34,7 @@ func (a *App) routen() http.Handler {
 	mux.HandleFunc("GET /api/bogen", a.nurLehrkraft(a.bogenLaden))
 	mux.HandleFunc("POST /api/bogen", a.nurLehrkraft(a.bogenSpeichern))
 	mux.HandleFunc("POST /api/bogen/loeschen", a.nurLehrkraft(a.bogenLoeschen))
+	mux.HandleFunc("POST /api/kurs/loeschen", a.nurLehrkraft(a.kursLoeschen))
 	mux.HandleFunc("POST /api/beenden", a.nurLehrkraft(a.beenden))
 	mux.HandleFunc("GET /fenster", a.nurLehrkraft(seite("fenster.html")))
 	mux.HandleFunc("GET /api/fenster/status", a.nurLehrkraft(a.fensterStatus))
@@ -42,7 +43,7 @@ func (a *App) routen() http.Handler {
 	mux.HandleFunc("POST /api/fenster/startseite", a.nurLehrkraft(a.fensterStartseite))
 	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("dicite")) })
 
-	// Schülerinnen und Schüler (Pfad mit Zufallscode)
+	// Teilnehmende (Pfad mit Zufallscode)
 	mux.HandleFunc("GET /{code}", a.schueler(formularSeite))
 	mux.HandleFunc("GET /api/s/{code}/config", a.schueler(a.schuelerConfig))
 	mux.HandleFunc("GET /api/s/{code}/eigene", a.schueler(a.eigeneAntworten))
@@ -63,7 +64,7 @@ func sicherheitsKoepfe(h http.Handler) http.Handler {
 	})
 }
 
-// Lehrkraft = Anfrage kommt von diesem Rechner, an eine Adresse dieses Rechners
+// Leitung = Anfrage kommt von diesem Rechner, an eine Adresse dieses Rechners
 // (Host-Prüfung gegen DNS-Rebinding). Schreibende Anfragen brauchen zusätzlich
 // den Kopf „X-Dicite“, den fremde Webseiten nicht ohne Erlaubnis senden können.
 func (a *App) istLehrkraft(r *http.Request) bool {
@@ -147,7 +148,7 @@ func (a *App) formURL(u *Umfrage) string {
 	return fmt.Sprintf("http://%s:%d/%s", a.ip, a.port, u.Code)
 }
 
-// ---------- Lehrkraft ----------
+// ---------- Leitung ----------
 
 func (a *App) setup(w http.ResponseWriter, r *http.Request) {
 	type bogenInfo struct {
@@ -166,7 +167,7 @@ func (a *App) setup(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mu.Unlock()
 	json200(w, map[string]any{
-		"version": version, "frageboegen": boegen, "kurse": a.kurse(), "aktiv": aktiv,
+		"frageboegen": boegen, "kurse": a.kurse(), "aktiv": aktiv,
 		"ordner": a.ordner, "netz": a.ip != "127.0.0.1", "adresse": fmt.Sprintf("%s:%d", a.ip, a.port),
 	})
 }
@@ -183,7 +184,7 @@ func (a *App) starten(w http.ResponseWriter, r *http.Request) {
 	}
 	req.Kurs = strings.TrimSpace(req.Kurs)
 	if req.Kurs == "" || len([]rune(req.Kurs)) > 80 {
-		http.Error(w, "Bitte einen Kursnamen eingeben (höchstens 80 Zeichen).", http.StatusBadRequest)
+		http.Error(w, "Bitte einen Namen für die Gruppe eingeben (höchstens 80 Zeichen).", http.StatusBadRequest)
 		return
 	}
 	fb := a.bogen(req.Fragebogen)
@@ -355,7 +356,7 @@ func qrSVG(c *qr.Code) []byte {
 	return []byte(sb.String())
 }
 
-// ---------- Schülerinnen und Schüler ----------
+// ---------- Teilnehmende ----------
 
 func (a *App) schuelerConfig(w http.ResponseWriter, r *http.Request, u *Umfrage) {
 	json200(w, map[string]any{"kurs": u.Kurs, "titel": u.Bogen.Titel, "untertitel": u.Bogen.Untertitel, "fragen": u.Bogen.Fragen})

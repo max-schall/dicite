@@ -12,7 +12,6 @@
   header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); margin-bottom: var(--space-8); }
   header img { height: 64px; width: auto; }
   header .rechts { display: flex; align-items: center; gap: var(--space-4); }
-  header .version { color: var(--ink-muted); font-size: 14px; }
   .bogenwahl { margin-bottom: var(--space-2) !important; }
   .bogenlinks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0 0 var(--space-6); font-size: 14px; }
   .bogenlinks a { color: var(--brand); font-weight: 700; }
@@ -45,8 +44,8 @@
   td { padding: var(--space-3) var(--space-2); border-top: 1px solid var(--line); vertical-align: middle; }
   td.zahl { font-variant-numeric: tabular-nums; text-align: right; }
   td .klein { display: block; color: var(--ink-muted); font-size: 14px; line-height: 20px; }
-  td.aktionen { white-space: nowrap; text-align: right; }
-  td.aktionen .knopf { min-height: 40px; padding: var(--space-2) var(--space-4); font-size: 14px; }
+  td .aktionen { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+  td .aktionen .knopf { min-height: 40px; padding: var(--space-2) var(--space-4); font-size: 14px; }
   .leer { color: var(--ink-muted); text-align: center; padding: var(--space-8) 0; }
   .leer .ausrufe { color: var(--scale-2); margin-bottom: var(--space-4); }
   .hinweise { margin-top: var(--space-6); display: grid; gap: var(--space-3); color: var(--ink-muted); font-size: 14px; line-height: 20px; }
@@ -60,7 +59,6 @@
   <header>
     <img src="/static/logos/dicite-lockup.svg" alt="Dicite!">
     <div class="rechts">
-      <span class="version" id="version"></span>
       <button class="knopf zweit" id="beenden" type="button">Dicite! beenden</button>
     </div>
   </header>
@@ -74,8 +72,8 @@
     <section class="karte">
       <h1>Wie war’s?</h1>
       <form id="form">
-        <label class="feld" for="kurs">Kurs</label>
-        <input type="text" id="kurs" list="kursliste" maxlength="80" placeholder="z. B. Mathe 10b" autocomplete="off" required>
+        <label class="feld" for="kurs">Gruppe</label>
+        <input type="text" id="kurs" list="kursliste" maxlength="80" placeholder="z. B. Workshop März" autocomplete="off" required>
         <datalist id="kursliste"></datalist>
 
         <label class="feld" for="bogen">Fragebogen</label>
@@ -85,7 +83,7 @@
         <label class="check">
           <input type="checkbox" id="neu">
           <span>Neue Runde beginnen
-            <small>Bisherige Antworten dieses Kurses werden archiviert, die Folien starten leer.</small></span>
+            <small>Bisherige Antworten dieser Gruppe werden archiviert, die Folien starten leer.</small></span>
         </label>
 
         <button class="knopf" id="starten" type="submit">Umfrage starten</button>
@@ -94,7 +92,7 @@
     </section>
 
     <section class="karte">
-      <h2>Bisherige Kurse</h2>
+      <h2>Bisherige Gruppen</h2>
       <div id="kurse"></div>
     </section>
   </div>
@@ -126,7 +124,6 @@
   }
 
   function render() {
-    $("#version").textContent = "Version " + setup.version;
     const sel = $("#bogen");
     sel.replaceChildren(...setup.frageboegen.map(b => el("option", {
       value: b.ID, textContent: `${b.Name} · ${b.Fragen} Fragen${b.Eigen ? " · eigener" : ""}`
@@ -156,11 +153,11 @@
     if (!setup.kurse.length) {
       const motiv = el("div", { className: "ausrufe", ariaHidden: "true" });
       [24, 40, 56, 32].forEach((h, i) => { const s = el("i"); s.style.setProperty("--h", h + "px"); if (i === 2) s.className = "hoch"; motiv.append(s); });
-      box.append(el("div", { className: "leer" }, [motiv, el("p", { textContent: "Noch keine Kurse. Nach der ersten Umfrage stehen sie hier." })]));
+      box.append(el("div", { className: "leer" }, [motiv, el("p", { textContent: "Noch keine Gruppen. Nach der ersten Umfrage stehen sie hier." })]));
     } else {
       const t = el("table");
       t.append(el("thead", {}, [el("tr", {}, [
-        el("th", { textContent: "Kurs" }), el("th", { textContent: "Antworten", style: "text-align:right" }), el("th")
+        el("th", { textContent: "Gruppe" }), el("th", { textContent: "Antworten", style: "text-align:right" })
       ])]));
       const tb = el("tbody");
       for (const k of setup.kurse) {
@@ -170,7 +167,17 @@
         const csv = el("a", { className: "knopf zweit", textContent: "CSV speichern",
           href: `/api/export.csv?kurs=${encodeURIComponent(k.kurs)}&fragebogen=${encodeURIComponent(k.fragebogen)}` });
         if (!k.bogenName) csv.removeAttribute("href");
-        tb.append(el("tr", {}, [name, el("td", { className: "zahl", textContent: k.antworten }), el("td", { className: "aktionen" }, [oeffnen, " ", csv])]));
+        const loeschen = el("button", { className: "knopf zweit", textContent: "Löschen", type: "button",
+          title: "Gruppe mit allen Antworten aus der Liste entfernen" });
+        loeschen.addEventListener("click", async () => {
+          const was = `„${k.kurs}“${k.bogenName ? " (" + k.bogenName + ")" : ""}`;
+          if (!confirm(`${was} mit ${k.antworten} ${k.antworten === 1 ? "Antwort" : "Antworten"} löschen?\n\nTipp: Vorher „CSV speichern“, falls die Ergebnisse noch gebraucht werden.`)) return;
+          const r = await post("/api/kurs/loeschen", { kurs: k.kurs, fragebogen: k.fragebogen });
+          if (!r.ok) { alert((await r.text()).trim() || "Löschen hat nicht geklappt."); return; }
+          location.reload();
+        });
+        name.append(el("div", { className: "aktionen" }, [oeffnen, csv, loeschen]));
+        tb.append(el("tr", {}, [name, el("td", { className: "zahl", textContent: k.antworten })]));
       }
       t.append(tb);
       box.append(t);
@@ -198,7 +205,7 @@
   $("#form").addEventListener("submit", (e) => {
     e.preventDefault();
     const kurs = $("#kurs").value.trim();
-    if (!kurs) { $("#fehler").textContent = "Bitte einen Kursnamen eingeben."; return; }
+    if (!kurs) { $("#fehler").textContent = "Bitte einen Namen für die Gruppe eingeben."; return; }
     starten(kurs, $("#bogen").value, $("#neu").checked);
   });
 

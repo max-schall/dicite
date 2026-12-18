@@ -260,7 +260,7 @@
     achse.append(punkt);
     const enden = el("div", "achsenenden");
     enden.append(el("span", null, lo + (fr.links ? " · " + fr.links : "")), el("span", null, hi + (fr.rechts ? " · " + fr.rechts : "")));
-    s.append(gross, el("div", "was", fr.umgekehrt ? "Durchschnitt (Note)" : `Durchschnitt (${lo} bis ${hi})`), achse, enden);
+    s.append(gross, el("div", "was", fr.umgekehrt ? `Durchschnitt (${lo} bis ${hi}, kleiner ist besser)` : `Durchschnitt (${lo} bis ${hi})`), achse, enden);
     const b = el("div", "balken"), zeilen = [];
     const werte = []; for (let v = lo; v <= hi; v++) werte.push(v);
     if (!fr.umgekehrt) werte.reverse();                    // die beste Stufe steht oben
@@ -413,7 +413,7 @@
             if (avg != null) i.style.width = ((q.umgekehrt ? hi - avg : avg - lo) / (hi - lo) * 100) + "%";
             mini.append(i);
             w.append(el("b", null, avg == null ? "–" : zahl(avg)),
-              el("span", null, avg == null ? "noch keine Antworten" : (q.umgekehrt ? "Durchschnittsnote" : `von ${hi}`) + ` · ${n} ${antwortenWort(n)}`), mini);
+              el("span", null, avg == null ? "noch keine Antworten" : (q.umgekehrt ? `${lo} = am besten` : `von ${hi}`) + ` · ${n} ${antwortenWort(n)}`), mini);
             bar.append(w);
             return;
           }
@@ -439,7 +439,7 @@
     const a = el("a", "export"); a.href = "/api/export.csv";
     a.append("Ergebnisse als CSV speichern", el("small", null, "Taste E"));
     f.append(el("p", "overline", config.kurs), el("h1", null, "Danke!"), p, a);
-    return { node: f, gruen: true, update: (st) => { p.textContent = `${st.gesamt} ${antwortenWort(st.gesamt)} – eure Rückmeldung fließt in die Planung der nächsten Stunden ein.`; } };
+    return { node: f, gruen: true, update: (st) => { p.textContent = `${st.gesamt} ${antwortenWort(st.gesamt)} – vielen Dank für eure ehrliche Rückmeldung.`; } };
   }
 
   function bauen() {

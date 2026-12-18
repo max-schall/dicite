@@ -79,10 +79,10 @@
 
   <section class="karte">
     <div class="zwei gruppe">
-      <div><label class="feld" for="name">Name <small>(in der Auswahl auf der Startseite)</small></label><input type="text" id="name" maxlength="80" placeholder="z. B. Feedback Physik Oberstufe"></div>
-      <div><label class="feld" for="titel">Überschrift <small>(auf Folien und Handy)</small></label><input type="text" id="titel" maxlength="80" placeholder="z. B. Wie war’s im Kurs?"></div>
+      <div><label class="feld" for="name">Name <small>(in der Auswahl auf der Startseite)</small></label><input type="text" id="name" maxlength="80" placeholder="z. B. Feedback Workshop"></div>
+      <div><label class="feld" for="titel">Überschrift <small>(auf Folien und Handy)</small></label><input type="text" id="titel" maxlength="80" placeholder="z. B. Wie war’s?"></div>
     </div>
-    <div class="gruppe"><label class="feld" for="untertitel">Einleitung auf dem Handy <small>(optional)</small></label><textarea id="untertitel" maxlength="1500" placeholder="z. B. Deine ehrliche Meinung hilft, den Unterricht besser zu machen."></textarea></div>
+    <div class="gruppe"><label class="feld" for="untertitel">Einleitung auf dem Handy <small>(optional)</small></label><textarea id="untertitel" maxlength="1500" placeholder="z. B. Deine ehrliche Meinung hilft, besser zu werden."></textarea></div>
     <div class="gruppe"><label class="feld" for="folientext">Satz auf der Titelfolie <small>(optional)</small></label><input type="text" id="folientext" maxlength="120" placeholder="Scannt den Code – anonym, in einer Minute."></div>
   </section>
 
@@ -95,7 +95,7 @@
     <button class="knopf zweit klein" data-neu="text" type="button">+ Freitext</button>
     <button class="knopf zweit klein" data-neu="abschnitt" type="button">+ Zwischenüberschrift</button>
   </div>
-  <p class="hinweis" id="altHinweis" hidden>Änderungen gelten auch für Kurse, die diesen Fragebogen schon benutzt haben. Gelöschte Fragen erscheinen dort nicht mehr auf den Folien und in der CSV-Datei; ihre Antworten bleiben aber in der Datei gespeichert.</p>
+  <p class="hinweis" id="altHinweis" hidden>Änderungen gelten auch für Gruppen, die diesen Fragebogen schon benutzt haben. Gelöschte Fragen erscheinen dort nicht mehr auf den Folien und in der CSV-Datei; ihre Antworten bleiben aber in der Datei gespeichert.</p>
 </main>
 
 <div class="leiste"><div class="innen">
@@ -275,7 +275,7 @@
         g.querySelectorAll(".gruppe").forEach(x => x.style.marginBottom = "0");
         const um = el("input", { type: "checkbox", checked: !!f.umgekehrt });
         um.addEventListener("change", () => { f.umgekehrt = um.checked; merken(); });
-        k.append(g, el("label", { className: "check" }, [um, "Kleinere Zahl ist besser (z. B. Schulnoten 1–6)"]));
+        k.append(g, el("label", { className: "check" }, [um, "Kleinere Zahl ist besser (z. B. Noten 1–6)"]));
       } else if (f.typ === "auswahl" || f.typ === "mehrfach") {
         k.append(optionenEditor(f, v.zeichnen));
       }
@@ -313,7 +313,7 @@
   });
 
   $("#loeschen").addEventListener("click", async () => {
-    if (!confirm("Diesen Fragebogen löschen? Antworten aus Kursen bleiben gespeichert.")) return;
+    if (!confirm("Diesen Fragebogen löschen? Antworten bisheriger Gruppen bleiben gespeichert.")) return;
     const r = await post("/api/bogen/loeschen", { id });
     if (!r.ok) { meldung((await r.text()).trim(), true); return; }
     geaendert = false;

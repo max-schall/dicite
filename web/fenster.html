@@ -38,7 +38,7 @@
 
   <section id="willkommen">
     <h1>Willkommen bei Dicite!</h1>
-    <p>Anonymes Feedback zum Unterricht: Die Klasse antwortet per Handy, die Ergebnisse erscheinen live auf den Folien.</p>
+    <p>Anonymes Feedback in Echtzeit: Alle antworten per Handy, die Ergebnisse erscheinen live auf den Folien.</p>
     <p class="leise">Nach dem Start öffnet sich die Startseite im Browser. Laptop und Handys müssen im gleichen WLAN sein.</p>
     <p class="fehler" id="fehler" role="alert" hidden></p>
     <div class="unten">
@@ -66,7 +66,6 @@
     <p>Alle Antworten sind gespeichert. Dieses Fenster kann geschlossen werden.</p>
   </section>
 </main>
-<footer class="leise" id="version"></footer>
 
 <script src="/static/skalieren.js" data-breite="480" data-hoehe="640"></script>
 <script>
@@ -79,7 +78,6 @@
     for (const s of ["willkommen", "laeuft", "beendet"]) $("#" + s).hidden = s !== id;
   }
   function status(d) {
-    $("#version").textContent = "Version " + d.version;
     if (!d.laeuft) { zeige("willkommen"); return; }
     $("#adresse").textContent = d.adresse;
     $("#keinNetz").hidden = d.netz;
