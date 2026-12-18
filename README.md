@@ -10,9 +10,9 @@ Die Programme gibt es unter [Releases](https://github.com/max-schall/dicite/rele
 
 | System | Datei |
 |---|---|
-| Windows | `dicite-windows.exe` (für ARM-Geräte `dicite-windows-arm.exe`) |
+| Windows | `dicite-windows.exe` |
 | macOS | `dicite-macos.zip` entpacken und `dicite.app` in den Programme-Ordner ziehen |
-| Linux | `dicite-linux.AppImage` (für ARM `dicite-linux-arm.AppImage`) |
+| Linux | `dicite-linux.AppImage` |
 
 ### Beim ersten Start
 
@@ -26,7 +26,7 @@ Die Programme sind nicht signiert, deshalb fragt das Betriebssystem beim ersten 
 xattr -cr /Applications/dicite.app
 ```
 
-**Linux:** Die Datei ausführbar machen (Rechtsklick → *Eigenschaften* → *Ausführbar*, oder `chmod +x dicite-linux.AppImage`) und starten. Beim ersten Start trägt sich dicite! mit Symbol ins Anwendungsmenü ein, danach lässt es sich von dort starten. Ob die Datei selbst im Dateimanager ihr Symbol zeigt, hängt vom Dateimanager ab. Für Server ohne Bildschirm gibt es weiterhin die einfachen Programmdateien `dicite-linux` und `dicite-linux-arm`.
+**Linux:** Die Datei ausführbar machen (Rechtsklick → *Eigenschaften* → *Ausführbar*, oder `chmod +x dicite-linux.AppImage`) und starten. Beim ersten Start trägt sich dicite! mit Symbol ins Anwendungsmenü ein, danach lässt es sich von dort starten. Ob die Datei selbst im Dateimanager ihr Symbol zeigt, hängt vom Dateimanager ab. Für Server ohne Bildschirm gibt es weiterhin die einfache Programmdatei `dicite-linux`.
 
 ## So läuft eine Umfrage
 
@@ -77,7 +77,7 @@ go run .        # startet dicite! direkt aus dem Quellcode
 ./build.sh      # baut die Programme für alle Systeme nach dist/
 ```
 
-`build.sh` kommt bis auf die AppImages ohne weitere Werkzeuge aus. Für die AppImages braucht es `mksquashfs` (Paket `squashfs-tools`), fehlt es, werden sie übersprungen. Das Windows-Symbol, die macOS-App und die gemeinsame Datei für Intel- und Apple-Macs erzeugen die kleinen Programme in `tools/`.
+`build.sh` kommt bis auf die AppImage ohne weitere Werkzeuge aus. Für die AppImage braucht es `mksquashfs` (Paket `squashfs-tools`), fehlt es, wird sie übersprungen. Das Windows-Symbol, die macOS-App und die gemeinsame Datei für Intel- und Apple-Macs erzeugen die kleinen Programme in `tools/`.
 
 Kurzer Überblick über den Code: `main.go` startet alles, `fenster.go` ist das Startfenster, `handler.go` der Webserver, `umfrage.go` verwaltet Antworten und CSV-Export, `editor.go` speichert eigene Fragebögen. Die Seiten selbst liegen in `web/`, die eingebauten Fragebögen in `fragen/`.
 
