@@ -187,7 +187,8 @@ func fensterOeffnen(url, ordner string) {
 	}
 	for _, b := range chromiumKandidaten() {
 		cmd := exec.Command(b, "--app="+url, "--user-data-dir="+profil, "--window-size=480,660",
-			"--no-first-run", "--no-default-browser-check", "--disable-features=Translate")
+			"--no-first-run", "--no-default-browser-check", "--disable-features=Translate",
+			"--class=dicite") // Linux: Fenster gehört zum Menüeintrag dicite.desktop
 		if cmd.Start() == nil {
 			go cmd.Wait()
 			return

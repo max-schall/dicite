@@ -26,7 +26,7 @@ Die Programme sind nicht signiert, deshalb fragt das Betriebssystem beim ersten 
 xattr -cr /Applications/dicite.app
 ```
 
-**Linux:** Die Datei ausführbar machen (`chmod +x dicite-linux`) und starten.
+**Linux:** Die Datei ausführbar machen (`chmod +x dicite-linux`) und starten. Beim ersten Start trägt sich dicite! mit Symbol ins Anwendungsmenü ein, danach lässt es sich von dort starten. Die Datei selbst zeigt im Dateimanager kein Symbol, das können Linux-Programme nicht.
 
 ## So läuft eine Umfrage
 

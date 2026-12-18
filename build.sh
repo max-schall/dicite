@@ -33,12 +33,13 @@ bauen darwin  amd64 dicite-macos-intel.tmp
 bauen darwin  arm64 dicite-macos-arm.tmp
 
 # macOS: eine Datei für Intel- und Apple-Chips
-echo "  → dicite-macos"
+echo "  → macOS (Intel + Apple-Chip)"
 go run ./tools/macuniversal dist/dicite-macos dist/dicite-macos-intel.tmp dist/dicite-macos-arm.tmp
 rm -f dist/*.tmp
 echo "  → dicite-macos.zip (dicite.app mit Symbol)"
 go run ./tools/macapp dist/dicite-macos build/icons dist/dicite-macos.zip "1.0"
-chmod +x dist/dicite-linux dist/dicite-linux-arm dist/dicite-macos
+rm -f dist/dicite-macos   # ohne .app hätte das Programm kein Symbol
+chmod +x dist/dicite-linux dist/dicite-linux-arm
 
 ( cd dist && sha256sum dicite-* > SHA256SUMS.txt )
 ls -lh dist

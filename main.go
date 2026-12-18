@@ -70,6 +70,9 @@ func main() {
 		fmt.Println("\n  Beenden: Strg+C")
 		select {}
 	}
+	if !nichtsOeffnen {
+		imMenueEintragen()
+	}
 	app.fensterBetrieb()
 }
 
