@@ -1,114 +1,84 @@
-# dicite!
+<p align="center"><img src="web/logos/dicite-lockup.svg" alt="dicite!" width="280"></p>
 
-**dicite – lateinisch für „Sagt es!“**
+dicite (lateinisch: „Sagt es!“) ist ein kleines Programm für anonymes Feedback. Du startest es auf deinem Laptop, alle im Raum scannen einen QR-Code und füllen auf dem Handy einen kurzen Fragebogen aus. Die Antworten tauchen sofort auf den Folien am Beamer auf.
 
-dicite! sammelt anonymes Feedback in Echtzeit – im Kurs, im Workshop, im Team oder auf einer Veranstaltung.
-Ein Programm starten, alle scannen einen QR-Code und antworten mit dem Handy.
-Die Ergebnisse erscheinen live auf den Folien am Beamer.
+Es läuft komplett im eigenen WLAN. Es braucht keine Installation, kein Konto und keinen Server im Internet, und die Antworten verlassen den Laptop nicht. Namen werden nicht abgefragt und IP-Adressen nicht gespeichert. Freitext-Antworten zeigt dicite! erst, wenn mindestens fünf Leute geantwortet haben, damit niemand an seiner Schreibweise erkannt wird.
 
-- **Keine Voraussetzungen:** eine Programmdatei je Betriebssystem, keine Installation, kein Konto, keine Cloud.
-- **Anonym:** keine Namen, keine IP-Adressen. Freitext erscheint erst ab 5 Antworten.
-- **Im lokalen Netz:** Laptop und Handys müssen im gleichen WLAN sein. Die Daten bleiben auf dem Laptop.
-- **Zufallscode:** Jede Umfrage bekommt eine neue Adresse. Parallele Umfragen an anderen Rechnern stören sich nicht.
-- **Export:** alle Antworten als CSV-Datei (öffnet direkt in Excel oder LibreOffice).
+## Download
 
-## Benutzen
+Die Programme gibt es unter [Releases](https://github.com/max-schall/dicite/releases/latest):
 
-1. Die passende Datei aus den Releases laden:
-
-   | System | Datei |
-   |---|---|
-   | Windows | `dicite-windows.exe` (ARM-Geräte: `dicite-windows-arm.exe`) |
-   | macOS (Intel und Apple-Chip) | `dicite-macos.zip` (entpacken, `dicite.app` in „Programme“ ziehen) – oder `dicite-macos` (läuft im Terminal) |
-   | Linux | `dicite-linux` (ARM: `dicite-linux-arm`) |
-
-2. Doppelklick. Ein kleines Begrüßungsfenster öffnet sich. **dicite! starten** – die Startseite öffnet sich im Browser.
-3. Gruppe eingeben (z. B. „Workshop März“), Fragebogen wählen, **Umfrage starten**. Die Präsentation öffnet sich: `F` für Vollbild.
-4. **Beenden:** im Begrüßungsfenster oder auf der Startseite **dicite! beenden** – oder einfach das Begrüßungsfenster schließen.
-   Antworten sind immer schon gespeichert. Ein zweiter Doppelklick, während dicite! läuft, öffnet nur das Fenster wieder.
-
-Das Begrüßungsfenster nutzt den vorhandenen Edge oder Chrome (Windows hat Edge immer). Ohne diese Browser
-erscheint es als normaler Browser-Tab – dann beendet das Schließen dieses Tabs dicite!.
+| System | Datei |
+|---|---|
+| Windows | `dicite-windows.exe` (für ARM-Geräte `dicite-windows-arm.exe`) |
+| macOS | `dicite-macos.zip` entpacken und `dicite.app` in den Programme-Ordner ziehen |
+| Linux | `dicite-linux` (für ARM `dicite-linux-arm`) |
 
 ### Beim ersten Start
 
-Die Programme sind (noch) nicht signiert. Darum fragen die Systeme einmal nach:
+Die Programme sind nicht signiert, deshalb fragt das Betriebssystem beim ersten Mal nach.
 
-- **Windows:** „Der Computer wurde durch Windows geschützt“ → *Weitere Informationen* → *Trotzdem ausführen*.
-  Danach fragt die Firewall nach Netzwerkzugriff: **Zugriff zulassen** – sonst erreichen die Handys den Laptop nicht.
-- **macOS:** Doppelklick wird abgelehnt → *Systemeinstellungen* → *Datenschutz & Sicherheit* → *Dennoch öffnen*.
-  Meldet macOS, die App sei „beschädigt“, einmal im Terminal `xattr -cr /Applications/dicite.app` ausführen
-  (die App ist nur nicht bei Apple registriert). `dicite.app` zeigt nur das Begrüßungsfenster, alles Weitere läuft im Browser.
-- **Linux:** Datei ausführbar machen (`chmod +x dicite-linux`) oder im Dateimanager „Als Programm ausführen“ erlauben.
+**Windows** zeigt „Der Computer wurde durch Windows geschützt“. Auf *Weitere Informationen* und dann *Trotzdem ausführen* klicken. Danach fragt die Firewall, ob dicite! ins Netzwerk darf. Hier *Zugriff zulassen* wählen, sonst kommen die Handys nicht durch.
 
-### Präsentation
+**macOS** lässt die App beim ersten Doppelklick nicht starten. Unter *Systemeinstellungen → Datenschutz & Sicherheit* gibt es dann den Knopf *Dennoch öffnen*. Wenn macOS behauptet, die App sei beschädigt, hilft einmal im Terminal:
 
-| Taste | Wirkung |
+```sh
+xattr -cr /Applications/dicite.app
+```
+
+**Linux:** Die Datei ausführbar machen (`chmod +x dicite-linux`) und starten.
+
+## So läuft eine Umfrage
+
+1. dicite! per Doppelklick öffnen. Es erscheint ein kleines Fenster, dort auf **dicite! starten** klicken.
+2. Im Browser öffnet sich die Startseite. Einen Namen für die Gruppe eintragen (z. B. „Workshop März“), einen Fragebogen auswählen und **Umfrage starten** klicken.
+3. Die Präsentation geht auf. Mit `F` wird sie bildschirmfüllend. Die erste Folie zeigt den QR-Code.
+4. Zum Schluss das kleine Fenster schließen oder auf **dicite! beenden** klicken. Gespeichert wird jede Antwort sofort, es geht also nichts verloren.
+
+Das Fenster aus Schritt 1 ist Edge oder Chrome ohne Adressleiste. Ist keiner der beiden installiert, öffnet es sich als normaler Tab. Dann beendet das Schließen dieses Tabs dicite!.
+
+Handys und Laptop müssen im selben WLAN sein. Manche Gäste- oder Firmennetze lassen die Geräte nicht miteinander reden. In dem Fall einfach den Hotspot eines Handys aufmachen, alle damit verbinden und dicite! neu starten.
+
+### Tasten in der Präsentation
+
+| Taste | |
 |---|---|
-| → / Leertaste / Presenter | nächste Folie |
+| → oder Leertaste | nächste Folie (Presenter funktionieren auch) |
 | ← | vorherige Folie |
 | F | Vollbild |
-| Q | großer QR-Code auf jeder Folie |
-| ↑ ↓ | Freitext scrollen |
-| Klick auf Freitext | Antwort aus- oder einblenden |
-| A | ausgeblendete Antworten gedimmt zeigen |
+| Q | QR-Code auf jeder Folie einblenden |
+| ↑ ↓ | durch Freitext-Antworten scrollen |
+| Klick auf eine Antwort | Freitext ausblenden, z. B. wenn etwas Unpassendes dabei ist |
+| A | ausgeblendete Antworten wieder (blass) zeigen |
 | E | Ergebnisse als CSV speichern |
 | S | zurück zur Startseite |
 
-### Eigene Fragebögen
+## Eigene Fragebögen
 
-Auf der Startseite **Neuen Fragebogen erstellen** – oder einen eingebauten Fragebogen **Als Vorlage nutzen**.
-Im Editor lassen sich Fragen, Antworten und Antwortarten frei festlegen und sortieren:
+Zwei Fragebögen sind eingebaut. Eigene legst du auf der Startseite über **Neuen Fragebogen erstellen** an, oder du nimmst einen vorhandenen als Vorlage. Pro Frage lässt sich wählen:
 
-| Antwortart | Beispiel |
-|---|---|
-| Skala (Zahlen) | 1–5 „gar nicht“ … „sehr“, oder Noten 1–6 („Kleinere Zahl ist besser“) |
-| Eine Antwort wählen | Ja / Häufig / Manchmal / Nein – mit Vorlagen für häufige Antwortreihen |
-| Mehrere Antworten wählen | „Was war besonders hilfreich?“ |
-| Freitext | erscheint auf den Folien erst ab 5 Antworten |
-| Zwischenüberschrift | gliedert den Fragebogen in Teile |
+- **Skala:** z. B. 1 bis 5 mit Beschriftung an beiden Enden. Für Noten gibt es „Kleinere Zahl ist besser“.
+- **Eine Antwort wählen** und **Mehrere Antworten wählen:** mit eigenen Antworten oder fertigen Reihen wie „Ja / Häufig / Manchmal / Nein“.
+- **Freitext**
+- **Zwischenüberschrift**, um längere Fragebögen zu gliedern.
 
-Eine Vorschau zeigt jede Frage so, wie sie auf dem Handy aussieht.
+## Wo die Daten liegen
 
-### Daten
+Alles landet im Ordner `dicite` in deinem Benutzerordner. In `Antworten` liegt pro Gruppe und Fragebogen eine Datei, in `Fragen` die eigenen Fragebögen. Die CSV-Datei für Excel oder LibreOffice gibt es auf der letzten Folie oder auf der Startseite bei jeder Gruppe.
 
-Alles liegt im Ordner **`dicite`** im Benutzerordner:
+Wer eine Gruppe auf der Startseite löscht, löscht nicht wirklich: Die Datei wird nur umbenannt (Endung `.geloescht`) und lässt sich zurückholen. Genauso bei „Neue Runde beginnen“, dort werden die alten Antworten archiviert.
 
-- `Antworten/` – eine Datei je Gruppe und Fragebogen. **Löschen** auf der Startseite entfernt eine Gruppe aus der Liste (die Datei bleibt als `….geloescht` zur Sicherheit liegen). Antworten bleiben über Neustarts erhalten.
-  „Neue Runde beginnen“ archiviert sie und startet leer.
-- `Fragen/` – die eigenen Fragebögen als `.json`-Datei (lassen sich auch von Hand bearbeiten, siehe `LIESMICH.txt` dort).
+## Selbst bauen
 
-### Wenn sich Handys nicht verbinden
-
-Manche WLANs (z. B. Gäste- oder Firmennetze) trennen Geräte voneinander. Dann den Hotspot eines Handys nutzen:
-Laptop und alle Handys verbinden sich damit, danach dicite! neu starten.
-
-## Entwickeln
-
-Benötigt nur [Go](https://go.dev) ab 1.27. Der Build nutzt keine weiteren Werkzeuge.
+Du brauchst nur [Go](https://go.dev) ab Version 1.27.
 
 ```sh
-go run .                 # startet dicite! lokal
-./build.sh               # baut alle Programme nach dist/
+go run .        # startet dicite! direkt aus dem Quellcode
+./build.sh      # baut die Programme für alle Systeme nach dist/
 ```
 
-Aufbau:
+`build.sh` kommt ohne weitere Werkzeuge aus. Das Windows-Symbol, die macOS-App und die gemeinsame Datei für Intel- und Apple-Macs erzeugen die kleinen Programme in `tools/`.
 
-| Pfad | Inhalt |
-|---|---|
-| `main.go` | Start, Datenordner, Netzwerk, Browser öffnen, nur eine Instanz |
-| `handler.go` | Webserver: Seiten für die Leitung (nur vom eigenen Rechner), Seiten für Teilnehmende (mit Zufallscode) |
-| `umfrage.go` | Fragebögen, Antworten, Live-Stand, CSV |
-| `editor.go` | eigene Fragebögen speichern und löschen, Gruppen löschen, Beenden |
-| `fenster.go` | Begrüßungsfenster, Start auf Knopfdruck, Ende beim Schließen |
-| `web/` | Startseite, Präsentation, Handy-Formular, Designsystem (Schriften, Logos, `dicite.css`) |
-| `fragen/` | eingebaute Fragebögen |
-| `tools/macuniversal/` | fügt die beiden macOS-Programme zu einer Datei zusammen |
-| `tools/winicon/` | bettet das Programmsymbol in die Windows-Programme ein |
-| `tools/macapp/` | packt `dicite.app` mit Symbol als ZIP |
-| `build/icons/` | das App-Symbol als PNG in allen Größen |
+Kurzer Überblick über den Code: `main.go` startet alles, `fenster.go` ist das Startfenster, `handler.go` der Webserver, `umfrage.go` verwaltet Antworten und CSV-Export, `editor.go` speichert eigene Fragebögen. Die Seiten selbst liegen in `web/`, die eingebauten Fragebögen in `fragen/`.
 
-Gestaltung nach dem dicite!-Designsystem (Tabula-Grün, Cera-Amber, Fraunces und Nunito).
-Bewusste Abweichung: Der ausführliche Fragebogen enthält eine Note (1–6).
-
-Für einen Rechner ohne Bildschirm: `dicite-linux --kein-browser` startet sofort ohne Fenster (Beenden mit `Strg+C`).
+Auf einem Rechner ohne Bildschirm startet `dicite-linux --kein-browser` sofort ohne Fenster. Beenden dann mit `Strg+C`.
