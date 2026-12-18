@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicite! – Präsentation</title>
+<link rel="icon" href="/static/logos/dicite-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/dicite.css">
+<style>
+  /* Bühne: 1920 × 1080, wird auf das Fenster skaliert. Beamer bleiben im hellen Thema. */
+  html, body { height: 100%; overflow: hidden; background: #0D1312; }
+  body.mausweg { cursor: none; }
+  #buehne { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: var(--surface); }
+
+  .folie {
+    position: absolute; inset: 0; padding: 96px 128px 176px; background: var(--surface);
+    display: flex; flex-direction: column;
+    opacity: 0; visibility: hidden; transform: translateX(32px);
+    transition: opacity .4s ease, transform .4s ease, visibility 0s linear .4s;
+  }
+  .folie.aktiv { opacity: 1; visibility: visible; transform: none; transition: opacity .4s ease, transform .4s ease; }
+  .folie.vorher { transform: translateX(-32px); }
+
+  .overline { font-size: 24px; line-height: 32px; letter-spacing: .08em; margin: 0 0 16px; }
+  h1, h2 { font-family: var(--display); margin: 0; color: var(--ink); }
+  h1 { font-size: 112px; line-height: 1.02; font-weight: 700; letter-spacing: -.02em; }
+  h2 { font-size: 60px; line-height: 1.1; font-weight: 600; letter-spacing: -.01em; max-width: 1400px; }
+
+  /* ---------- Titel ---------- */
+  .titel { flex-direction: row; gap: 112px; align-items: center; padding-bottom: 96px; }
+  .titel .links { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .titel .lockup { height: 88px; width: auto; align-self: flex-start; margin-bottom: 72px; }
+  .titel .lead { font-size: 40px; line-height: 1.35; color: var(--ink-muted); margin: 32px 0 0; max-width: 860px; }
+  .zaehler { margin-top: 72px; display: flex; align-items: baseline; gap: 20px; }
+  .zaehler b { font: 700 120px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--brand); }
+  .zaehler span { font-size: 36px; color: var(--ink-muted); }
+  .qrkarte { flex: none; width: 640px; background: var(--surface-raised); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 36px; text-align: center; }
+  .qrkarte img { width: 568px; height: 568px; display: block; }
+  .qrkarte .url { font: 800 32px/40px var(--sans); margin-top: 16px; color: var(--ink); word-break: break-all; }
+
+  /* ---------- Kopf der Fragenfolien ---------- */
+  .kopf { display: flex; justify-content: space-between; align-items: flex-end; gap: 48px; }
+  .kopf .anzahl { flex: none; font-size: 28px; color: var(--ink-muted); white-space: nowrap; padding-bottom: 6px; }
+  .kopf .anzahl b { font: 700 48px/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .inhalt { flex: 1; min-height: 0; margin-top: 56px; display: flex; }
+
+  /* ---------- Balken ---------- */
+  .balken { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+  .zeile { display: grid; grid-template-columns: 300px 1fr 190px; align-items: center; gap: 32px; }
+  .zeile .name { font-size: 32px; font-weight: 800; line-height: 1.2; }
+  .zeile .name small { display: block; font-size: 24px; font-weight: 400; color: var(--ink-muted); }
+  .spur { height: 64px; background: var(--surface-sunken); border-radius: var(--radius-sm); overflow: hidden; }
+  .fuellung { height: 100%; width: 0; background: var(--brand); border-radius: var(--radius-sm); transition: width .7s cubic-bezier(.3,1.1,.5,1); }
+  .zeile .wert { font: 700 40px/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .zeile .wert small { font: 400 24px var(--sans); color: var(--ink-muted); margin-left: 10px; }
+  .marke { display: inline-block; margin-top: 8px; padding: 2px 14px; border-radius: var(--radius-pill); background: var(--brand-tint); color: var(--brand); font: 700 20px/28px var(--sans); }
+
+  .skalafolie .inhalt { gap: 112px; align-items: center; }
+  .schnitt { flex: none; width: 520px; }
+  .schnitt .gross { font: 700 208px/.9 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .schnitt .gross small { font: 600 56px var(--display); color: var(--ink-muted); letter-spacing: 0; margin-left: 12px; }
+  .schnitt .was { font-size: 28px; color: var(--ink-muted); margin-top: 20px; }
+  .achse { position: relative; margin-top: 48px; height: 16px; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--scale-1), var(--scale-3), var(--scale-5)); }
+  .achse.umgekehrt { background: linear-gradient(90deg, var(--scale-5), var(--scale-3), var(--scale-1)); }
+  .achse .punkt { position: absolute; top: 50%; left: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--surface-raised); border: 8px solid var(--ink); transition: left .8s cubic-bezier(.3,1.3,.5,1); }
+  .achse.leer .punkt { display: none; }
+  .achsenenden { display: flex; justify-content: space-between; gap: 24px; margin-top: 18px; font-size: 24px; color: var(--ink-muted); }
+
+  .auswahlfolie .zeile { grid-template-columns: 400px 1fr 220px; }
+  .auswahlfolie .spur { height: 88px; }
+  .auswahlfolie .zeile .name { font-size: 40px; }
+  .mehrfachfolie .zeile { grid-template-columns: 820px 1fr 200px; }
+  .mehrfachfolie .zeile .name { font-size: 30px; }
+  .mehrfachfolie .spur { height: 60px; }
+  .mehrfachfolie .zeile .wert { font-size: 36px; }
+
+  /* ---------- Freitext ---------- */
+  .wand { flex: 1; column-count: 3; column-gap: 32px; overflow-y: auto; scrollbar-width: none; scroll-behavior: smooth; }
+  .wand::-webkit-scrollbar { display: none; }
+  .karte {
+    break-inside: avoid; margin: 0 0 28px; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-card);
+    border-radius: var(--radius-lg); padding: 28px 32px; font-size: var(--ks, 32px); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer;
+  }
+  .karte.neu { animation: rein .5s ease-out both; box-shadow: 0 0 0 3px var(--brand), var(--shadow-card); }
+  .karte.aus { opacity: .4; border-style: dashed; box-shadow: none; }
+  .karte.aus::after { content: "ausgeblendet"; display: block; margin-top: 10px; font: 700 18px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+  @keyframes rein { from { opacity: 0; transform: translateY(16px); } }
+
+  .hinweisfeld { margin: auto; text-align: center; max-width: 1100px; }
+  .hinweisfeld .ausrufe { color: var(--scale-2); margin-bottom: 40px; }
+  .hinweisfeld .ausrufe i { width: 28px; }
+  .hinweisfeld .ausrufe i::before { width: 28px; border-radius: 14px; }
+  .hinweisfeld .ausrufe i::after { width: 28px; height: 28px; border-radius: 14px; }
+  .hinweisfeld p { font-size: 36px; line-height: 1.4; color: var(--ink-muted); margin: 0; }
+  .hinweisfeld p b { color: var(--ink); }
+
+  /* ---------- Überblick ---------- */
+  .ueberblick .inhalt { margin-top: 40px; }
+  .legende { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 28px; max-width: 900px; padding-bottom: 8px; }
+  .lg { display: inline-flex; align-items: center; gap: 10px; font-size: 24px; color: var(--ink-muted); }
+  .sw { width: 24px; height: 24px; border-radius: 6px; flex: none; border: 1px solid var(--line); }
+  .ueliste { flex: 1; display: flex; flex-direction: column; }
+  .uezeile { display: grid; grid-template-columns: 760px 1fr; gap: 48px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+  .uefrage { font-size: 26px; line-height: 1.3; }
+  .stapel { display: flex; height: 56px; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-sunken); }
+  .seg { display: flex; align-items: center; justify-content: center; font: 800 22px var(--sans); white-space: nowrap; overflow: hidden; transition: flex-basis .7s; }
+  .seg + .seg { border-left: 3px solid var(--surface); }
+  .stapel.frei { background: none; overflow: visible; }
+  .skalawert { flex: 1; display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 6px 16px; }
+  .skalawert b { font: 700 48px/1 var(--display); font-variant-numeric: tabular-nums; }
+  .skalawert span { font-size: 22px; color: var(--ink-muted); }
+  .skalawert .mini { grid-column: 1 / -1; height: 12px; background: var(--surface-sunken); border-radius: var(--radius-pill); overflow: hidden; }
+  .skalawert .mini i { display: block; height: 100%; background: var(--brand); border-radius: var(--radius-pill); transition: width .7s; }
+  .nochnichts { font-size: 24px; color: var(--ink-muted); align-self: center; }
+
+  /* ---------- Abschnitt & Danke (Tafelgrün) ---------- */
+  .gruen { background: var(--brand); justify-content: center; }
+  .gruen h1, .gruen p { color: var(--on-brand); }
+  .gruen .overline { color: var(--on-brand); opacity: .8; }
+  .abschnitt h1 { font-size: 100px; max-width: 1500px; }
+  .danke h1 { font-size: 200px; }
+  .danke p.satz { font-size: 44px; line-height: 1.3; margin: 32px 0 0; max-width: 1300px; }
+  .export { align-self: flex-start; margin-top: 64px; display: inline-flex; align-items: center; gap: 20px; padding: 24px 40px; border-radius: var(--radius-md);
+    background: var(--surface); color: var(--brand); font: 800 32px var(--sans); text-decoration: none; }
+  .export small { font: 400 24px var(--sans); color: var(--ink-muted); }
+
+  /* ---------- Fußleiste ---------- */
+  #fuss { position: absolute; left: 128px; right: 128px; bottom: 48px; height: 96px; display: flex; align-items: center; gap: 28px; font-size: 24px; color: var(--ink-muted); z-index: 5; }
+  #fuss .miniqr { width: 96px; height: 96px; background: #FFFFFF; border-radius: var(--radius-sm); padding: 4px; box-shadow: var(--shadow-card); }
+  #fuss .miniqr img { width: 100%; height: 100%; display: block; }
+  #fuss .url { font-weight: 800; color: var(--ink); }
+  #fuss .rest { flex: 1; }
+  #fuss.ohneqr .miniqr, #fuss.ohneqr .urlbox { visibility: hidden; }
+  #fuss.gruen-fuss, #fuss.gruen-fuss .url { color: var(--on-brand); }
+  #fuss.gruen-fuss { background: none; }
+  #live { display: flex; align-items: center; gap: 12px; }
+  #live i { width: 14px; height: 14px; border-radius: 50%; background: var(--scale-4); }
+  #fuss.gruen-fuss #live i { background: var(--on-brand); }
+  #live.weg { color: var(--danger); font-weight: 700; }
+  #live.weg i { background: var(--danger); }
+  .nummer { font-variant-numeric: tabular-nums; }
+
+  /* Die eine Hervorhebung: neue Antworten (Wachs-Amber) */
+  #toast { position: absolute; right: 128px; top: 40px; z-index: 6; background: var(--accent); color: var(--on-accent); font: 800 28px var(--sans); padding: 14px 28px; border-radius: var(--radius-pill);
+    opacity: 0; transform: translateY(-12px); transition: opacity .25s, transform .25s; }
+  #toast.an { opacity: 1; transform: none; }
+
+  #grossqr { position: absolute; inset: 0; z-index: 10; background: rgba(13,19,18,.88); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+  #grossqr.an { display: flex; }
+  #grossqr .qrkarte { width: 840px; }
+  #grossqr .qrkarte img { width: 768px; height: 768px; }
+  #grossqr p { font-size: 26px; margin: 0; color: #ECEFE9; }
+
+  #hilfe { position: fixed; left: 16px; bottom: 16px; z-index: 20; font: 14px/1.5 var(--sans); color: #ECEFE9; background: rgba(13,19,18,.88); padding: 10px 14px; border-radius: 10px; transition: opacity .6s; max-width: calc(100vw - 32px); }
+  #hilfe.weg { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div id="folien"></div>
+  <div id="fuss">
+    <div class="miniqr"><img id="miniqr" alt="QR-Code zur Umfrage"></div>
+    <div class="urlbox"><div>Noch nicht dabei? Code scannen oder öffnen:</div><div class="url" id="fussurl"></div></div>
+    <div class="rest"></div>
+    <div id="live"><i></i><span id="livetext">live</span></div>
+    <div class="nummer" id="nummer"></div>
+  </div>
+  <div id="toast" role="status"></div>
+  <div id="grossqr">
+    <div class="qrkarte"><img id="grossqrimg" alt="QR-Code zur Umfrage"><div class="url" id="grossurl"></div></div>
+    <p>Q oder Esc zum Schließen</p>
+  </div>
+</div>
+<div id="hilfe">← → Folien · F Vollbild · Q großer QR-Code · ↑ ↓ Freitext scrollen · Klick auf Freitext = ausblenden · A ausgeblendete zeigen · E als CSV speichern · S zur Startseite</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const zahl = (x, d = 1) => x.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const prozent = (a, b) => b ? Math.round(100 * a / b) + " %" : "0 %";
+  const antwortenWort = (n) => n === 1 ? "Antwort" : "Antworten";
+  const RAMPE = ["--scale-1", "--scale-2", "--scale-3", "--scale-4", "--scale-5"];
+  const farbe = (stufe) => `var(${RAMPE[stufe]})`;              // 0 … 4
+  const textAuf = (stufe) => stufe >= 3 ? "var(--on-brand)" : "var(--ink)";
+  // Option i von n (in der Reihenfolge des Fragebogens: zuerst = stärkste Zustimmung) → Stufe der grünen Rampe
+  const stufeFuer = (i, n) => n <= 1 ? 4 : Math.round(4 - i * 4 / (n - 1));
+
+  let config, stand = null, aktuell = 0, zeigeAusgeblendete = false, ersterStand = true;
+  const folien = [];
+  const gesehen = new Set();
+  const echteFragen = () => config.fragen.filter(f => f.typ !== "abschnitt");
+  const von = (f) => f.von || 1, bis = (f) => f.bis || 5;
+
+  function skalieren() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    $("#buehne").style.transform = `scale(${s}) translate(-50%, -50%)`;
+  }
+  addEventListener("resize", skalieren);
+
+  function motiv(hoehen, hoch) {
+    const m = el("div", "ausrufe");
+    m.setAttribute("aria-hidden", "true");
+    hoehen.forEach((h, i) => { const s = el("i", i === hoch ? "hoch" : ""); s.style.setProperty("--h", h + "px"); m.append(s); });
+    return m;
+  }
+
+  // ---------- Folien ----------
+  function titelFolie() {
+    const f = el("section", "folie titel");
+    const l = el("div", "links");
+    const lockup = el("img", "lockup"); lockup.src = "/static/logos/dicite-lockup.svg"; lockup.alt = "Dicite!";
+    const z = el("div", "zaehler"), zz = el("b", null, "0"), zw = el("span", null, "Antworten bisher");
+    z.append(zz, zw);
+    l.append(lockup, el("p", "overline", config.kurs), el("h1", null, config.titel), el("p", "lead", config.folientext || "Scannt den Code – anonym, in einer Minute."), z);
+    const k = el("div", "qrkarte");
+    const img = el("img"); img.src = "/qr.svg"; img.alt = "QR-Code zur Umfrage";
+    k.append(img, el("div", "url", config.anzeige));
+    f.append(l, k);
+    return { node: f, ohneQr: true, update: (s) => { zz.textContent = s.gesamt; zw.textContent = antwortenWort(s.gesamt) + " bisher"; } };
+  }
+
+  function kopf(f, nr, frage, zusatz) {
+    const k = el("div", "kopf"), t = el("div");
+    t.append(el("p", "overline", `Frage ${nr} von ${echteFragen().length}` + (zusatz ? " · " + zusatz : "")), el("h2", null, frage));
+    const a = el("div", "anzahl"), b = el("b", null, "0"), w = el("span", null, " Antworten");
+    a.append(b, w);
+    k.append(t, a);
+    f.append(k);
+    return (n) => { b.textContent = n; w.textContent = " " + antwortenWort(n); };
+  }
+
+  function balkenZeile(name, unter) {
+    const z = el("div", "zeile"), n = el("div", "name", name);
+    if (unter) n.append(el("small", null, unter));
+    const spur = el("div", "spur"), fu = el("div", "fuellung");
+    spur.append(fu);
+    const w = el("div", "wert");
+    z.append(n, spur, w);
+    return { z, n, fu, w };
+  }
+
+  function schnitt(f, c) {
+    const n = c.reduce((a, x) => a + x, 0);
+    return { n, avg: n ? c.reduce((a, x, i) => a + x * (von(f) + i), 0) / n : null };
+  }
+
+  function skalaFolie(fr, nr) {
+    const f = el("section", "folie skalafolie");
+    const setN = kopf(f, nr, fr.frage);
+    const lo = von(fr), hi = bis(fr);
+    const inh = el("div", "inhalt"), s = el("div", "schnitt");
+    const gross = el("div", "gross", "–");
+    const achse = el("div", "achse leer" + (fr.umgekehrt ? " umgekehrt" : "")), punkt = el("div", "punkt");
+    achse.append(punkt);
+    const enden = el("div", "achsenenden");
+    enden.append(el("span", null, lo + (fr.links ? " · " + fr.links : "")), el("span", null, hi + (fr.rechts ? " · " + fr.rechts : "")));
+    s.append(gross, el("div", "was", fr.umgekehrt ? "Durchschnitt (Note)" : `Durchschnitt (${lo} bis ${hi})`), achse, enden);
+    const b = el("div", "balken"), zeilen = [];
+    const werte = []; for (let v = lo; v <= hi; v++) werte.push(v);
+    if (!fr.umgekehrt) werte.reverse();                    // die beste Stufe steht oben
+    werte.forEach((v) => {
+      const r = balkenZeile(String(v), v === hi ? fr.rechts : v === lo ? fr.links : "");
+      const gut = fr.umgekehrt ? (hi - v) / (hi - lo) : (v - lo) / (hi - lo);
+      r.fu.style.background = farbe(Math.round(gut * 4));
+      zeilen[v - lo] = r; b.append(r.z);
+    });
+    inh.append(s, b);
+    f.append(inh);
+    return {
+      node: f,
+      update: (st) => {
+        const c = st.fragen[fr.id].counts, { n, avg } = schnitt(fr, c), max = Math.max(1, ...c);
+        setN(n);
+        gross.textContent = avg == null ? "–" : zahl(avg);
+        if (avg != null && !fr.umgekehrt) gross.append(el("small", null, "/ " + hi));
+        achse.classList.toggle("leer", avg == null);
+        if (avg != null) punkt.style.left = ((avg - lo) / (hi - lo) * 100) + "%";
+        c.forEach((x, i) => {
+          const r = zeilen[i];
+          r.fu.style.width = (100 * x / max) + "%";
+          r.w.textContent = x; r.w.append(el("small", null, prozent(x, n)));
+        });
+      }
+    };
+  }
+
+  function auswahlFolie(fr, nr, mehrfach) {
+    const f = el("section", "folie auswahlfolie" + (mehrfach ? " mehrfachfolie" : ""));
+    const setN = kopf(f, nr, fr.frage, mehrfach ? "Mehrfachauswahl" : "");
+    const inh = el("div", "inhalt"), b = el("div", "balken");
+    const zeilen = fr.optionen.map(o => { const r = balkenZeile(o); b.append(r.z); return r; });
+    inh.append(b);
+    f.append(inh);
+    return {
+      node: f,
+      update: (st) => {
+        const d = st.fragen[fr.id];
+        const c = fr.optionen.map(o => d.counts[o] || 0);
+        // Einfachauswahl: Anteil an allen Stimmen · Mehrfachauswahl: Anteil der Personen, die es angekreuzt haben
+        const n = d.n, max = Math.max(1, ...c), top = Math.max(...c);
+        setN(n);
+        c.forEach((x, i) => {
+          const r = zeilen[i];
+          r.fu.style.width = (100 * x / max) + "%";
+          r.n.textContent = fr.optionen[i];
+          if (n > 0 && x === top) r.n.append(el("br"), el("span", "marke", mehrfach ? "am häufigsten" : "meiste Stimmen"));
+          r.w.textContent = prozent(x, n); r.w.append(el("small", null, `(${x})`));
+        });
+      }
+    };
+  }
+
+  function textFolie(fr, nr) {
+    const f = el("section", "folie textfolie");
+    const setN = kopf(f, nr, fr.frage);
+    const inh = el("div", "inhalt"), wand = el("div", "wand");
+    const hinweis = el("div", "hinweisfeld"), hinweisText = el("p");
+    hinweis.append(motiv([48, 80, 112, 64], 2), hinweisText);
+    inh.append(wand, hinweis);
+    f.append(inh);
+    const karten = new Map();
+    return {
+      node: f, wand,
+      update: (st) => {
+        const d = st.fragen[fr.id];
+        setN(d.anzahl);
+        hinweisText.replaceChildren();
+        if (d.gesperrt) {
+          const fehlt = st.minFreitext - st.gesamt;
+          hinweisText.append(`Freitext wird erst ab ${st.minFreitext} Antworten angezeigt, damit niemand erkennbar ist.`, el("br"),
+            el("b", null, `Noch ${fehlt} ${fehlt === 1 ? "Antwort" : "Antworten"}.`));
+        } else if (!d.items.some(it => zeigeAusgeblendete || !it.aus)) {
+          hinweisText.append("Noch keine Antworten. Die ersten kommen meist in den letzten fünf Minuten.");
+        }
+        const sichtbar = d.items.slice().reverse().filter(it => zeigeAusgeblendete || !it.aus);   // neueste zuerst
+        const leer = !sichtbar.length;
+        hinweis.style.display = leer ? "" : "none";
+        wand.style.display = leer ? "none" : "";
+        wand.style.setProperty("--ks", (sichtbar.length <= 4 ? 38 : sichtbar.length <= 8 ? 32 : sichtbar.length <= 14 ? 28 : 24) + "px");
+        wand.style.columnCount = sichtbar.length <= 2 ? Math.max(1, sichtbar.length) : 3;
+        const behalten = new Set();
+        sichtbar.forEach((it) => {
+          const id = it.k + ":" + it.t;
+          behalten.add(id);
+          let k = karten.get(id);
+          if (!k) {
+            k = el("div", "karte", it.text);
+            k.title = "Klicken zum Aus- oder Einblenden";
+            k.addEventListener("click", () => fetch("/api/ausblenden", {
+              method: "POST", headers: { "Content-Type": "application/json", "X-Dicite": "1" }, body: JSON.stringify({ k: it.k })
+            }));
+            if (!ersterStand && !gesehen.has(id)) k.classList.add("neu");
+            gesehen.add(id);
+            karten.set(id, k);
+          }
+          k.classList.toggle("aus", it.aus);
+          wand.append(k);
+        });
+        for (const [id, k] of karten) if (!behalten.has(id)) { k.remove(); karten.delete(id); }
+      }
+    };
+  }
+
+  function abschnittFolie(fr, teil) {
+    const f = el("section", "folie gruen abschnitt");
+    f.append(el("p", "overline", "Teil " + teil), el("h1", null, fr.titel));
+    return { node: f, gruen: true, update: () => {} };
+  }
+
+  function ueberblickFolien() {
+    const fr = echteFragen().filter(x => x.typ === "skala" || x.typ === "auswahl");
+    const PRO_SEITE = 6, seiten = Math.ceil(fr.length / PRO_SEITE), out = [];
+    for (let s = 0; s < seiten; s++) {
+      const teil = fr.slice(s * PRO_SEITE, (s + 1) * PRO_SEITE);
+      const f = el("section", "folie ueberblick");
+      const k = el("div", "kopf"), t = el("div");
+      t.append(el("p", "overline", "Zusammenfassung" + (seiten > 1 ? ` · ${s + 1} von ${seiten}` : "")), el("h2", null, "Auf einen Blick"));
+      k.append(t);
+      // Legende: gleiche Optionslisten teilen sich eine Legende
+      const leg = el("div", "legende"), gezeigt = new Set();
+      teil.filter(x => x.typ === "auswahl").forEach(x => x.optionen.forEach((o, i) => {
+        const st = stufeFuer(i, x.optionen.length), key = o + "|" + st;
+        if (gezeigt.has(key)) return; gezeigt.add(key);
+        const sw = el("span", "sw"); sw.style.background = farbe(st);
+        const l = el("span", "lg"); l.append(sw, o); leg.append(l);
+      }));
+      k.append(leg);
+      const liste = el("div", "ueliste");
+      const zeilen = teil.map(q => {
+        const z = el("div", "uezeile"), bar = el("div", "stapel");
+        z.append(el("div", "uefrage", q.frage), bar);
+        liste.append(z);
+        return { q, bar };
+      });
+      const inh = el("div", "inhalt");
+      inh.append(liste);
+      f.append(k, inh);
+      out.push({
+        node: f,
+        update: (st) => zeilen.forEach(({ q, bar }) => {
+          const d = st.fragen[q.id];
+          bar.replaceChildren();
+          if (q.typ === "skala") {
+            bar.className = "stapel frei";
+            const { n, avg } = schnitt(q, d.counts), lo = von(q), hi = bis(q);
+            const w = el("div", "skalawert"), mini = el("div", "mini"), i = el("i");
+            if (avg != null) i.style.width = ((q.umgekehrt ? hi - avg : avg - lo) / (hi - lo) * 100) + "%";
+            mini.append(i);
+            w.append(el("b", null, avg == null ? "–" : zahl(avg)),
+              el("span", null, avg == null ? "noch keine Antworten" : (q.umgekehrt ? "Durchschnittsnote" : `von ${hi}`) + ` · ${n} ${antwortenWort(n)}`), mini);
+            bar.append(w);
+            return;
+          }
+          const c = q.optionen.map(o => d.counts[o] || 0), n = d.n;
+          if (!n) { bar.className = "stapel frei"; bar.append(el("span", "nochnichts", "noch keine Antworten")); return; }
+          bar.className = "stapel";
+          c.forEach((x, i) => {
+            if (!x) return;
+            const p = 100 * x / n, stufe = stufeFuer(i, q.optionen.length);
+            const seg = el("div", "seg", p >= 7 ? Math.round(p) + " %" : "");
+            seg.style.flexBasis = p + "%"; seg.style.background = farbe(stufe); seg.style.color = textAuf(stufe);
+            seg.title = `${q.optionen[i]}: ${x}`;
+            bar.append(seg);
+          });
+        })
+      });
+    }
+    return out;
+  }
+
+  function dankeFolie() {
+    const f = el("section", "folie gruen danke"), p = el("p", "satz");
+    const a = el("a", "export"); a.href = "/api/export.csv";
+    a.append("Ergebnisse als CSV speichern", el("small", null, "Taste E"));
+    f.append(el("p", "overline", config.kurs), el("h1", null, "Danke!"), p, a);
+    return { node: f, gruen: true, update: (st) => { p.textContent = `${st.gesamt} ${antwortenWort(st.gesamt)} – eure Rückmeldung fließt in die Planung der nächsten Stunden ein.`; } };
+  }
+
+  function bauen() {
+    folien.push(titelFolie());
+    let nr = 0, teil = config.fragen[0]?.typ === "abschnitt" ? 0 : 1;
+    for (const fr of config.fragen) {
+      if (fr.typ === "abschnitt") { folien.push(abschnittFolie(fr, ++teil)); continue; }
+      nr++;
+      folien.push(fr.typ === "skala" ? skalaFolie(fr, nr)
+        : fr.typ === "auswahl" ? auswahlFolie(fr, nr)
+        : fr.typ === "mehrfach" ? auswahlFolie(fr, nr, true)
+        : textFolie(fr, nr));
+    }
+    folien.push(...ueberblickFolien(), dankeFolie());
+    folien.forEach(x => $("#folien").append(x.node));
+    $("#fussurl").textContent = config.anzeige;
+    $("#grossurl").textContent = config.anzeige;
+    $("#miniqr").src = "/qr.svg"; $("#grossqrimg").src = "/qr.svg";
+    zeigen(Number(location.hash.slice(1)) || 0);
+  }
+
+  function zeigen(i) {
+    aktuell = Math.max(0, Math.min(folien.length - 1, i));
+    folien.forEach((x, j) => { x.node.classList.toggle("aktiv", j === aktuell); x.node.classList.toggle("vorher", j < aktuell); });
+    const fo = folien[aktuell];
+    $("#fuss").classList.toggle("gruen-fuss", !!fo.gruen);
+    $("#fuss").classList.toggle("ohneqr", !!fo.ohneQr || !!fo.gruen);
+    $("#nummer").textContent = `${aktuell + 1} / ${folien.length}`;
+    history.replaceState(null, "", "#" + aktuell);
+  }
+
+  function aktualisieren() {
+    if (!stand) return;
+    folien.forEach(x => x.update(stand));
+    ersterStand = false;
+  }
+
+  function verbinden() {
+    const es = new EventSource("/api/live");
+    es.onopen = () => { $("#live").classList.remove("weg"); $("#livetext").textContent = "live"; };
+    es.onmessage = (e) => {
+      const neu = JSON.parse(e.data), vorher = stand ? stand.gesamt : null;
+      stand = neu;
+      aktualisieren();
+      if (vorher != null && neu.gesamt > vorher) toast(neu.gesamt - vorher === 1 ? "1 neue Antwort" : `${neu.gesamt - vorher} neue Antworten`);
+    };
+    es.addEventListener("wechsel", () => { es.close(); location.replace("/praesentation"); });
+    es.onerror = () => { $("#live").classList.add("weg"); $("#livetext").textContent = "Verbindung getrennt – läuft Dicite! noch?"; };
+  }
+
+  let toastTimer;
+  function toast(t) {
+    const n = $("#toast");
+    n.textContent = t; n.classList.add("an");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => n.classList.remove("an"), 2500);
+  }
+
+  addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (["arrowright", "pagedown", " ", "enter", "n"].includes(k)) { e.preventDefault(); zeigen(aktuell + 1); }
+    else if (["arrowleft", "pageup", "backspace", "p"].includes(k)) { e.preventDefault(); zeigen(aktuell - 1); }
+    else if (k === "home") zeigen(0);
+    else if (k === "end") zeigen(folien.length - 1);
+    else if (k === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+    else if (k === "q") $("#grossqr").classList.toggle("an");
+    else if (k === "escape") $("#grossqr").classList.remove("an");
+    else if (k === "e") { location.href = "/api/export.csv"; toast("CSV-Datei wird gespeichert"); }
+    else if (k === "s") location.href = "/";
+    else if (k === "a") { zeigeAusgeblendete = !zeigeAusgeblendete; aktualisieren(); toast(zeigeAusgeblendete ? "Ausgeblendete Antworten sichtbar" : "Ausgeblendete Antworten versteckt"); }
+    else if (k === "arrowdown" || k === "arrowup") {
+      const w = folien[aktuell].wand;
+      if (w) { e.preventDefault(); w.scrollBy({ top: (k === "arrowdown" ? 1 : -1) * 400 }); }
+    }
+  });
+  $("#grossqr").addEventListener("click", () => $("#grossqr").classList.remove("an"));
+
+  let mausTimer;
+  addEventListener("mousemove", () => {
+    document.body.classList.remove("mausweg");
+    clearTimeout(mausTimer);
+    mausTimer = setTimeout(() => document.body.classList.add("mausweg"), 2500);
+  });
+  setTimeout(() => $("#hilfe").classList.add("weg"), 8000);
+
+  (async () => {
+    skalieren();
+    const r = await fetch("/api/config");
+    if (!r.ok) { location.replace("/"); return; }      // keine Umfrage aktiv → Startseite
+    config = await r.json();
+    document.title = config.titel + " · " + config.kurs + " · Dicite!";
+    bauen();
+    verbinden();
+  })();
+})();
+</script>
+</body>
+</html>

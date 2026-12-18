@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicite! – Fragebogen bearbeiten</title>
+<link rel="icon" href="/static/logos/dicite-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/dicite.css">
+<style>
+  body { font-size: 16px; line-height: 24px; }
+  main { max-width: 920px; margin: 0 auto; padding: var(--space-12) var(--space-6) 140px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); margin-bottom: var(--space-8); }
+  header img { height: 56px; width: auto; }
+  header a { color: var(--brand); font-weight: 700; }
+  h1 { font: 700 56px/60px var(--display); letter-spacing: -.02em; margin: 0 0 var(--space-2); }
+  .unter { color: var(--ink-muted); margin: 0 0 var(--space-8); }
+  h2 { font: 600 28px/34px var(--display); margin: var(--space-8) 0 var(--space-4); }
+  .karte { background: var(--surface-raised); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-6); }
+  .karte + .karte { margin-top: var(--space-4); }
+  label.feld { display: block; font: 700 14px/20px var(--sans); margin: 0 0 var(--space-2); }
+  label.feld small { font-weight: 400; color: var(--ink-muted); }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; min-height: 48px; padding: var(--space-3); border: 2px solid var(--line-strong); border-radius: var(--radius-md);
+    background: var(--surface-raised); font: 400 16px/24px var(--sans); color: var(--ink);
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  .gruppe { margin-bottom: var(--space-4); }
+  .gruppe:last-child { margin-bottom: 0; }
+  .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+  .vier { display: grid; grid-template-columns: 96px 96px 1fr 1fr; gap: var(--space-4); align-items: end; }
+  @media (max-width: 700px) { .zwei, .vier { grid-template-columns: 1fr 1fr; } }
+
+  .frage .oben { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+  .frage .nr { flex: none; min-width: 40px; height: 40px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--brand-tint); color: var(--brand); display: grid; place-items: center; font-weight: 800; }
+  .frage .oben select { flex: 1; min-height: 40px; padding: var(--space-1) var(--space-3); font-weight: 700; }
+  .klein { min-height: 40px !important; padding: var(--space-1) var(--space-3) !important; font-size: 14px !important; }
+  .frage.abschnitt { background: var(--brand-tint); box-shadow: none; }
+  .frage.abschnitt .nr { background: var(--brand); color: var(--on-brand); }
+
+  .optionen { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+  .option { display: flex; gap: var(--space-2); align-items: center; }
+  .option .griff { flex: none; width: 28px; text-align: center; color: var(--ink-muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .option input { flex: 1; }
+  .reihe { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+  .reihe select { width: auto; min-height: 40px; padding: var(--space-1) var(--space-3); font-size: 14px; }
+  .check { display: flex; gap: var(--space-3); align-items: center; cursor: pointer; margin-top: var(--space-4); }
+  .check input { width: 20px; height: 20px; accent-color: var(--brand); }
+
+  .vorschau { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+  .vorschau .overline { margin-bottom: var(--space-2); display: block; }
+  .vorschau .pillen { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .vorschau .pillen span { padding: var(--space-1) var(--space-3); border: 2px solid var(--line-strong); border-radius: var(--radius-md); font-weight: 700; font-size: 14px; }
+  .vorschau .pillen.kreuz span::before { content: ""; display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line-strong); border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .vorschau .pillen.rund span { border-radius: var(--radius-pill); min-width: 40px; text-align: center; }
+  .vorschau p { margin: 0; color: var(--ink-muted); font-size: 14px; }
+
+  .hinzu { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+  .hinweis { color: var(--ink-muted); font-size: 14px; line-height: 20px; margin: var(--space-2) 0 0; }
+
+  .leiste {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface-raised); border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 20px rgba(27,36,33,0.07);
+  }
+  .leiste .innen { max-width: 920px; margin: 0 auto; padding: var(--space-4) var(--space-6); display: flex; gap: var(--space-3); align-items: center; }
+  .leiste .platz { flex: 1; }
+  #meldung { font-weight: 700; }
+  #meldung.fehler { color: var(--danger); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/static/logos/dicite-lockup.svg" alt="Dicite!">
+    <a href="/">Zurück zur Startseite</a>
+  </header>
+
+  <h1 id="ueberschrift">Neuer Fragebogen</h1>
+  <p class="unter" id="unter">Fragen, Antworten und Antwortarten frei festlegen. Gespeichert wird im Ordner „Fragen“ von Dicite!.</p>
+
+  <section class="karte">
+    <div class="zwei gruppe">
+      <div><label class="feld" for="name">Name <small>(in der Auswahl auf der Startseite)</small></label><input type="text" id="name" maxlength="80" placeholder="z. B. Feedback Physik Oberstufe"></div>
+      <div><label class="feld" for="titel">Überschrift <small>(auf Folien und Handy)</small></label><input type="text" id="titel" maxlength="80" placeholder="z. B. Wie war’s im Kurs?"></div>
+    </div>
+    <div class="gruppe"><label class="feld" for="untertitel">Einleitung auf dem Handy <small>(optional)</small></label><textarea id="untertitel" maxlength="1500" placeholder="z. B. Deine ehrliche Meinung hilft, den Unterricht besser zu machen."></textarea></div>
+    <div class="gruppe"><label class="feld" for="folientext">Satz auf der Titelfolie <small>(optional)</small></label><input type="text" id="folientext" maxlength="120" placeholder="Scannt den Code – anonym, in einer Minute."></div>
+  </section>
+
+  <h2>Fragen</h2>
+  <div id="fragen"></div>
+  <div class="hinzu">
+    <button class="knopf zweit klein" data-neu="skala" type="button">+ Skala</button>
+    <button class="knopf zweit klein" data-neu="auswahl" type="button">+ Eine Antwort wählen</button>
+    <button class="knopf zweit klein" data-neu="mehrfach" type="button">+ Mehrere Antworten wählen</button>
+    <button class="knopf zweit klein" data-neu="text" type="button">+ Freitext</button>
+    <button class="knopf zweit klein" data-neu="abschnitt" type="button">+ Zwischenüberschrift</button>
+  </div>
+  <p class="hinweis" id="altHinweis" hidden>Änderungen gelten auch für Kurse, die diesen Fragebogen schon benutzt haben. Gelöschte Fragen erscheinen dort nicht mehr auf den Folien und in der CSV-Datei; ihre Antworten bleiben aber in der Datei gespeichert.</p>
+</main>
+
+<div class="leiste"><div class="innen">
+  <button class="knopf" id="speichern" type="button">Fragebogen speichern</button>
+  <a class="knopf zweit" href="/">Abbrechen</a>
+  <span id="meldung" role="status"></span>
+  <span class="platz"></span>
+  <button class="knopf zweit" id="loeschen" type="button" hidden>Fragebogen löschen</button>
+</div></div>
+
+<script src="/static/skalieren.js" data-breite="1100"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, props = {}, kids = []) => {
+    const n = Object.assign(document.createElement(tag), props);
+    for (const k of kids) n.append(k);
+    return n;
+  };
+  const post = (url, body) => fetch(url, {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Dicite": "1" }, body: JSON.stringify(body)
+  });
+
+  const TYPEN = {
+    skala: "Skala (Zahlen)",
+    auswahl: "Eine Antwort wählen",
+    mehrfach: "Mehrere Antworten wählen",
+    text: "Freitext",
+    abschnitt: "Zwischenüberschrift"
+  };
+  const VORLAGEN = {
+    "": "Antworten aus Vorlage …",
+    "Ja|Häufig|Manchmal|Nein": "Ja / Häufig / Manchmal / Nein",
+    "trifft zu|trifft eher zu|trifft eher nicht zu|trifft nicht zu": "trifft zu … trifft nicht zu",
+    "zu langsam|genau richtig|zu schnell": "zu langsam / genau richtig / zu schnell",
+    "zu wenig|genau richtig|zu viel": "zu wenig / genau richtig / zu viel",
+    "Ja|Nein": "Ja / Nein",
+    "verstanden|teilweise|nicht verstanden": "verstanden / teilweise / nicht verstanden"
+  };
+
+  let id = "", fragen = [], geaendert = false;
+  const merken = () => { geaendert = true; $("#meldung").textContent = ""; };
+
+  function neueFrage(typ) {
+    const f = { typ, frage: "" };
+    if (typ === "skala") Object.assign(f, { von: 1, bis: 5, links: "", rechts: "" });
+    if (typ === "auswahl" || typ === "mehrfach") f.optionen = ["", ""];
+    if (typ === "abschnitt") Object.assign(f, { titel: "", text: "" });
+    return f;
+  }
+
+  function feld(label, input, extra) {
+    const d = el("div", { className: "gruppe" });
+    const l = el("label", { className: "feld", htmlFor: input.id }, [label]);
+    if (extra) l.append(" ", el("small", { textContent: extra }));
+    d.append(l, input);
+    return d;
+  }
+
+  let zaehler = 0;
+  function eingabe(f, schluessel, props = {}, nachher) {
+    const tag = props.mehrzeilig ? "textarea" : "input";
+    const n = el(tag, { id: "e" + (++zaehler), value: f[schluessel] ?? "" });
+    if (!props.mehrzeilig) n.type = props.type || "text";
+    if (props.placeholder) n.placeholder = props.placeholder;
+    if (props.maxLength) n.maxLength = props.maxLength;
+    if (props.min != null) { n.min = props.min; n.max = props.max; }
+    n.addEventListener("input", () => {
+      f[schluessel] = props.type === "number" ? Number(n.value) : n.value;
+      merken();
+      if (nachher) nachher();
+    });
+    return n;
+  }
+
+  function vorschau(f) {
+    const box = el("div", { className: "vorschau" });
+    const zeichnen = () => {
+      box.replaceChildren(el("span", { className: "overline", textContent: "So sieht es auf dem Handy aus" }));
+      if (f.typ === "skala") {
+        const p = el("div", { className: "pillen rund" });
+        const lo = Number(f.von) || 0, hi = Number(f.bis) || 0;
+        if (hi > lo && hi - lo <= 10) for (let v = lo; v <= hi; v++) p.append(el("span", { textContent: v }));
+        else p.append(el("p", { textContent: "Bitte „von“ kleiner als „bis“ wählen (höchstens 11 Stufen)." }));
+        box.append(p);
+        if (f.links || f.rechts) box.append(el("p", { textContent: [f.links && `${lo} = ${f.links}`, f.rechts && `${hi} = ${f.rechts}`].filter(Boolean).join("   ·   ") }));
+      } else if (f.typ === "auswahl" || f.typ === "mehrfach") {
+        const p = el("div", { className: "pillen" + (f.typ === "mehrfach" ? " kreuz" : "") });
+        const o = (f.optionen || []).filter(x => x.trim());
+        o.forEach(x => p.append(el("span", { textContent: x })));
+        box.append(o.length >= 2 ? p : el("p", { textContent: "Mindestens zwei Antworten eintragen." }));
+        if (f.typ === "mehrfach") box.append(el("p", { textContent: "Mehrere Antworten möglich." }));
+      } else {
+        box.append(el("p", { textContent: "Freies Textfeld (bis 600 Zeichen). Auf den Folien erscheint Freitext erst ab 5 Antworten, damit niemand erkennbar ist." }));
+      }
+    };
+    zeichnen();
+    return { box, zeichnen };
+  }
+
+  function optionenEditor(f, neuZeichnen) {
+    const wrap = el("div");
+    const liste = el("div", { className: "optionen" });
+    const zeichne = () => {
+      liste.replaceChildren();
+      f.optionen.forEach((o, i) => {
+        const inp = el("input", { type: "text", value: o, maxLength: 120, placeholder: `Antwort ${i + 1}` });
+        inp.setAttribute("aria-label", `Antwort ${i + 1}`);
+        inp.addEventListener("input", () => { f.optionen[i] = inp.value; merken(); neuZeichnen(); });
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); f.optionen.splice(i + 1, 0, ""); merken(); zeichne(); neuZeichnen(); liste.querySelectorAll("input")[i + 1].focus(); }
+        });
+        const hoch = el("button", { className: "knopf zweit klein", type: "button", textContent: "↑", title: "nach oben", disabled: i === 0 });
+        hoch.addEventListener("click", () => { [f.optionen[i - 1], f.optionen[i]] = [f.optionen[i], f.optionen[i - 1]]; merken(); zeichne(); neuZeichnen(); });
+        const weg = el("button", { className: "knopf zweit klein", type: "button", textContent: "Entfernen", disabled: f.optionen.length <= 2 });
+        weg.addEventListener("click", () => { f.optionen.splice(i, 1); merken(); zeichne(); neuZeichnen(); });
+        liste.append(el("div", { className: "option" }, [el("span", { className: "griff", textContent: i + 1 }), inp, hoch, weg]));
+      });
+    };
+    zeichne();
+    const plus = el("button", { className: "knopf zweit klein", type: "button", textContent: "+ Antwort" });
+    plus.addEventListener("click", () => { f.optionen.push(""); merken(); zeichne(); neuZeichnen(); liste.querySelector(".option:last-child input").focus(); });
+    const vorlage = el("select");
+    vorlage.setAttribute("aria-label", "Antworten aus Vorlage übernehmen");
+    for (const [k, v] of Object.entries(VORLAGEN)) vorlage.append(el("option", { value: k, textContent: v }));
+    vorlage.addEventListener("change", () => {
+      if (!vorlage.value) return;
+      f.optionen = vorlage.value.split("|");
+      vorlage.value = "";
+      merken(); zeichne(); neuZeichnen();
+    });
+    wrap.append(el("label", { className: "feld", textContent: "Antworten" }), liste, el("div", { className: "reihe" }, [plus, vorlage]),
+      el("p", { className: "hinweis", textContent: "Reihenfolge zählt: Die erste Antwort sollte die stärkste Zustimmung sein, dann wird sie in der Zusammenfassung am dunkelsten dargestellt." }));
+    return wrap;
+  }
+
+  function render() {
+    const box = $("#fragen");
+    box.replaceChildren();
+    let nr = 0;
+    fragen.forEach((f, i) => {
+      const k = el("section", { className: "karte frage" + (f.typ === "abschnitt" ? " abschnitt" : "") });
+      const typSel = el("select");
+      typSel.setAttribute("aria-label", "Art der Frage");
+      for (const [t, name] of Object.entries(TYPEN)) typSel.append(el("option", { value: t, textContent: name }));
+      typSel.value = f.typ;
+      typSel.addEventListener("change", () => {
+        const alt = f, neu = neueFrage(typSel.value);
+        neu.id = alt.id; neu.frage = alt.frage || alt.titel || "";
+        if (neu.optionen && alt.optionen) neu.optionen = alt.optionen;
+        if (neu.typ === "abschnitt") { neu.titel = neu.frage; delete neu.id; }
+        fragen[i] = neu; merken(); render();
+      });
+      const hoch = el("button", { className: "knopf zweit klein", type: "button", textContent: "↑", title: "nach oben", disabled: i === 0 });
+      hoch.addEventListener("click", () => { [fragen[i - 1], fragen[i]] = [fragen[i], fragen[i - 1]]; merken(); render(); });
+      const runter = el("button", { className: "knopf zweit klein", type: "button", textContent: "↓", title: "nach unten", disabled: i === fragen.length - 1 });
+      runter.addEventListener("click", () => { [fragen[i + 1], fragen[i]] = [fragen[i], fragen[i + 1]]; merken(); render(); });
+      const weg = el("button", { className: "knopf zweit klein", type: "button", textContent: "Entfernen" });
+      weg.addEventListener("click", () => { fragen.splice(i, 1); merken(); render(); });
+      const nummer = f.typ === "abschnitt" ? "§" : String(++nr);
+      k.append(el("div", { className: "oben" }, [el("span", { className: "nr", textContent: nummer }), typSel, hoch, runter, weg]));
+
+      if (f.typ === "abschnitt") {
+        k.append(feld("Überschrift", eingabe(f, "titel", { maxLength: 120, placeholder: "z. B. Methoden und Medien" })),
+          feld("Text darunter", eingabe(f, "text", { mehrzeilig: true, maxLength: 1500, placeholder: "optional" }), "(optional, nur auf dem Handy)"));
+        box.append(k);
+        return;
+      }
+      const v = vorschau(f);
+      k.append(feld("Frage", eingabe(f, "frage", { maxLength: 300, placeholder: "z. B. Wie verständlich waren die Erklärungen?" })));
+      if (f.typ === "skala") {
+        const g = el("div", { className: "vier gruppe" });
+        const z = (s, label) => { const n = eingabe(f, s, { type: "number", min: 0, max: 10 }, v.zeichnen); return feld(label, n); };
+        g.append(z("von", "Von"), z("bis", "Bis"),
+          feld("Bedeutet am Anfang", eingabe(f, "links", { maxLength: 40, placeholder: "z. B. gar nicht" }, v.zeichnen)),
+          feld("Bedeutet am Ende", eingabe(f, "rechts", { maxLength: 40, placeholder: "z. B. sehr" }, v.zeichnen)));
+        g.querySelectorAll(".gruppe").forEach(x => x.style.marginBottom = "0");
+        const um = el("input", { type: "checkbox", checked: !!f.umgekehrt });
+        um.addEventListener("change", () => { f.umgekehrt = um.checked; merken(); });
+        k.append(g, el("label", { className: "check" }, [um, "Kleinere Zahl ist besser (z. B. Schulnoten 1–6)"]));
+      } else if (f.typ === "auswahl" || f.typ === "mehrfach") {
+        k.append(optionenEditor(f, v.zeichnen));
+      }
+      k.append(v.box);
+      box.append(k);
+    });
+    if (!fragen.length) box.append(el("p", { className: "hinweis", textContent: "Noch keine Fragen. Unten eine Antwortart wählen." }));
+  }
+
+  function setzeKopf(b) {
+    for (const s of ["name", "titel", "untertitel", "folientext"]) $("#" + s).value = b[s] || "";
+  }
+
+  for (const s of ["name", "titel", "untertitel", "folientext"]) $("#" + s).addEventListener("input", merken);
+  document.querySelectorAll("[data-neu]").forEach(b => b.addEventListener("click", () => {
+    fragen.push(neueFrage(b.dataset.neu)); merken(); render();
+    const letzte = $("#fragen").lastElementChild;
+    letzte.scrollIntoView({ behavior: "smooth", block: "center" });
+    letzte.querySelector("input[type=text]")?.focus({ preventScroll: true });
+  }));
+
+  function meldung(t, fehler) { const m = $("#meldung"); m.textContent = t; m.className = fehler ? "fehler" : ""; }
+
+  $("#speichern").addEventListener("click", async () => {
+    const bogen = { fragen };
+    for (const s of ["name", "titel", "untertitel", "folientext"]) bogen[s] = $("#" + s).value.trim();
+    if (!bogen.name) { meldung("Bitte einen Namen eingeben.", true); $("#name").focus(); return; }
+    if (!fragen.some(f => f.typ !== "abschnitt")) { meldung("Mindestens eine Frage hinzufügen.", true); return; }
+    const r = await post("/api/bogen", { id, bogen });
+    if (!r.ok) { meldung((await r.text()).trim() || "Speichern hat nicht geklappt.", true); return; }
+    const neu = await r.json();
+    geaendert = false;
+    localStorage.setItem("dicite-bogen", neu.id);
+    location.href = "/?bogen=" + encodeURIComponent(neu.id);
+  });
+
+  $("#loeschen").addEventListener("click", async () => {
+    if (!confirm("Diesen Fragebogen löschen? Antworten aus Kursen bleiben gespeichert.")) return;
+    const r = await post("/api/bogen/loeschen", { id });
+    if (!r.ok) { meldung((await r.text()).trim(), true); return; }
+    geaendert = false;
+    localStorage.removeItem("dicite-bogen");
+    location.href = "/";
+  });
+
+  addEventListener("beforeunload", (e) => { if (geaendert) { e.preventDefault(); e.returnValue = ""; } });
+
+  (async () => {
+    const q = new URLSearchParams(location.search);
+    const laden = q.get("bogen") || q.get("vorlage");
+    if (laden) {
+      const r = await fetch("/api/bogen?id=" + encodeURIComponent(laden));
+      if (r.ok) {
+        const d = await r.json();
+        fragen = d.bogen.fragen.map(f => ({ ...f, optionen: f.optionen ? [...f.optionen] : undefined }));
+        if (q.get("bogen") && d.eigen) {
+          id = d.id;
+          setzeKopf(d.bogen);
+          $("#ueberschrift").textContent = "Fragebogen bearbeiten";
+          $("#loeschen").hidden = false;
+          $("#altHinweis").hidden = false;
+        } else {
+          setzeKopf({ ...d.bogen, name: d.bogen.name + " (Kopie)" });
+          $("#ueberschrift").textContent = "Neuer Fragebogen";
+          $("#unter").textContent = "Kopie von „" + d.bogen.name + "“. Das Original bleibt unverändert.";
+        }
+      }
+    }
+    if (!fragen.length && !laden) fragen = [neueFrage("skala")];
+    render();
+    document.title = $("#ueberschrift").textContent + " · Dicite!";
+  })();
+})();
+</script>
+</body>
+</html>

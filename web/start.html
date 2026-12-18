@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicite! – Umfrage starten</title>
+<link rel="icon" href="/static/logos/dicite-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/dicite.css">
+<style>
+  body { font-size: 16px; line-height: 24px; }
+  main { max-width: 1120px; margin: 0 auto; padding: var(--space-12) var(--space-6); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); margin-bottom: var(--space-8); }
+  header img { height: 64px; width: auto; }
+  header .rechts { display: flex; align-items: center; gap: var(--space-4); }
+  header .version { color: var(--ink-muted); font-size: 14px; }
+  .bogenwahl { margin-bottom: var(--space-2) !important; }
+  .bogenlinks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0 0 var(--space-6); font-size: 14px; }
+  .bogenlinks a { color: var(--brand); font-weight: 700; }
+  .beendet { max-width: 560px; margin: 20vh auto; text-align: center; padding: var(--space-6); }
+  .beendet img { width: 96px; }
+  .beendet h1 { margin: var(--space-6) 0 var(--space-3); font-size: 40px; line-height: 46px; }
+  .raster { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-6); align-items: start; }
+  @media (max-width: 860px) { .raster { grid-template-columns: 1fr; } }
+  .karte { background: var(--surface-raised); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-6); }
+  h1 { font: 700 56px/60px var(--display); letter-spacing: -.02em; margin: 0 0 var(--space-8); }
+  h2 { font: 600 28px/34px var(--display); margin: 0 0 var(--space-6); }
+  label.feld { display: block; font: 700 14px/20px var(--sans); margin: 0 0 var(--space-2); }
+  input[type=text], select {
+    width: 100%; min-height: 48px; padding: var(--space-3); border: 2px solid var(--line-strong); border-radius: var(--radius-md);
+    background: var(--surface-raised); font: 400 16px/24px var(--sans); color: var(--ink); margin-bottom: var(--space-6);
+  }
+  .check { display: flex; gap: var(--space-3); align-items: flex-start; margin-bottom: var(--space-6); cursor: pointer; }
+  .check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--brand); flex: none; }
+  .check small { display: block; color: var(--ink-muted); font-size: 14px; line-height: 20px; }
+  #starten { width: 100%; font-size: 18px; min-height: 56px; }
+  #fehler { color: var(--danger); font-weight: 700; margin: var(--space-3) 0 0; min-height: 24px; }
+  .laeuft {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap;
+    background: var(--brand-tint); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-6); margin-bottom: var(--space-6);
+  }
+  .laeuft b { font-weight: 800; }
+  .laeuft[hidden] { display: none; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font: 700 12px/16px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); padding: 0 var(--space-2) var(--space-2); }
+  td { padding: var(--space-3) var(--space-2); border-top: 1px solid var(--line); vertical-align: middle; }
+  td.zahl { font-variant-numeric: tabular-nums; text-align: right; }
+  td .klein { display: block; color: var(--ink-muted); font-size: 14px; line-height: 20px; }
+  td.aktionen { white-space: nowrap; text-align: right; }
+  td.aktionen .knopf { min-height: 40px; padding: var(--space-2) var(--space-4); font-size: 14px; }
+  .leer { color: var(--ink-muted); text-align: center; padding: var(--space-8) 0; }
+  .leer .ausrufe { color: var(--scale-2); margin-bottom: var(--space-4); }
+  .hinweise { margin-top: var(--space-6); display: grid; gap: var(--space-3); color: var(--ink-muted); font-size: 14px; line-height: 20px; }
+  .hinweise b { color: var(--ink); }
+  .hinweise code { font-family: inherit; font-weight: 700; color: var(--ink); word-break: break-all; }
+  .warnung { color: var(--danger); font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/static/logos/dicite-lockup.svg" alt="Dicite!">
+    <div class="rechts">
+      <span class="version" id="version"></span>
+      <button class="knopf zweit" id="beenden" type="button">Dicite! beenden</button>
+    </div>
+  </header>
+
+  <div class="laeuft" id="laeuft" hidden>
+    <span>Läuft gerade: <b id="laeuftText"></b></span>
+    <a class="knopf" href="/praesentation">Präsentation öffnen</a>
+  </div>
+
+  <div class="raster">
+    <section class="karte">
+      <h1>Wie war’s?</h1>
+      <form id="form">
+        <label class="feld" for="kurs">Kurs</label>
+        <input type="text" id="kurs" list="kursliste" maxlength="80" placeholder="z. B. Mathe 10b" autocomplete="off" required>
+        <datalist id="kursliste"></datalist>
+
+        <label class="feld" for="bogen">Fragebogen</label>
+        <select id="bogen" class="bogenwahl"></select>
+        <div class="bogenlinks"><a id="bearbeiten" href="/editor">Bearbeiten</a><a href="/editor">Neuen Fragebogen erstellen</a></div>
+
+        <label class="check">
+          <input type="checkbox" id="neu">
+          <span>Neue Runde beginnen
+            <small>Bisherige Antworten dieses Kurses werden archiviert, die Folien starten leer.</small></span>
+        </label>
+
+        <button class="knopf" id="starten" type="submit">Umfrage starten</button>
+        <p id="fehler" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="karte">
+      <h2>Bisherige Kurse</h2>
+      <div id="kurse"></div>
+    </section>
+  </div>
+
+  <div class="hinweise" id="hinweise"></div>
+</main>
+
+<script src="/static/skalieren.js" data-breite="1200" data-hoehe="900"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, props = {}, kids = []) => {
+    const n = Object.assign(document.createElement(tag), props);
+    for (const k of kids) n.append(k);
+    return n;
+  };
+  const post = (url, body) => fetch(url, {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Dicite": "1" }, body: JSON.stringify(body)
+  });
+
+  let setup;
+
+  async function starten(kurs, fragebogen, neu) {
+    $("#fehler").textContent = "";
+    const r = await post("/api/start", { kurs, fragebogen, neu });
+    if (!r.ok) { $("#fehler").textContent = (await r.text()).trim() || "Starten hat nicht geklappt."; return; }
+    localStorage.setItem("dicite-bogen", fragebogen);
+    location.href = "/praesentation";
+  }
+
+  function render() {
+    $("#version").textContent = "Version " + setup.version;
+    const sel = $("#bogen");
+    sel.replaceChildren(...setup.frageboegen.map(b => el("option", {
+      value: b.ID, textContent: `${b.Name} · ${b.Fragen} Fragen${b.Eigen ? " · eigener" : ""}`
+    })));
+    const gewuenscht = new URLSearchParams(location.search).get("bogen") || localStorage.getItem("dicite-bogen");
+    if (gewuenscht && setup.frageboegen.some(b => b.ID === gewuenscht)) sel.value = gewuenscht;
+    const bearbeiten = () => {
+      const b = setup.frageboegen.find(b => b.ID === sel.value);
+      const k = $("#bearbeiten");
+      k.textContent = b && b.Eigen ? "Bearbeiten" : "Als Vorlage nutzen";
+      k.href = "/editor?" + (b && b.Eigen ? "bogen=" : "vorlage=") + encodeURIComponent(sel.value);
+      k.title = b && b.Eigen ? "Diesen eigenen Fragebogen ändern" : "Eingebaute Fragebögen bleiben unverändert – es entsteht eine Kopie";
+    };
+    sel.addEventListener("change", () => { localStorage.setItem("dicite-bogen", sel.value); bearbeiten(); });
+    bearbeiten();
+
+    const namen = [...new Set(setup.kurse.map(k => k.kurs))];
+    $("#kursliste").replaceChildren(...namen.map(n => el("option", { value: n })));
+
+    if (setup.aktiv) {
+      $("#laeuft").hidden = false;
+      const b = setup.frageboegen.find(b => b.ID === setup.aktiv.fragebogen);
+      $("#laeuftText").textContent = setup.aktiv.kurs + (b ? " · " + b.Name : "");
+    }
+
+    const box = $("#kurse");
+    if (!setup.kurse.length) {
+      const motiv = el("div", { className: "ausrufe", ariaHidden: "true" });
+      [24, 40, 56, 32].forEach((h, i) => { const s = el("i"); s.style.setProperty("--h", h + "px"); if (i === 2) s.className = "hoch"; motiv.append(s); });
+      box.append(el("div", { className: "leer" }, [motiv, el("p", { textContent: "Noch keine Kurse. Nach der ersten Umfrage stehen sie hier." })]));
+    } else {
+      const t = el("table");
+      t.append(el("thead", {}, [el("tr", {}, [
+        el("th", { textContent: "Kurs" }), el("th", { textContent: "Antworten", style: "text-align:right" }), el("th")
+      ])]));
+      const tb = el("tbody");
+      for (const k of setup.kurse) {
+        const name = el("td", {}, [k.kurs, el("span", { className: "klein", textContent: `${k.bogenName || "Fragebogen fehlt"} · ${k.zuletzt}` })]);
+        const oeffnen = el("button", { className: "knopf zweit", textContent: "Öffnen", type: "button", disabled: !k.bogenName });
+        oeffnen.addEventListener("click", () => starten(k.kurs, k.fragebogen, false));
+        const csv = el("a", { className: "knopf zweit", textContent: "CSV speichern",
+          href: `/api/export.csv?kurs=${encodeURIComponent(k.kurs)}&fragebogen=${encodeURIComponent(k.fragebogen)}` });
+        if (!k.bogenName) csv.removeAttribute("href");
+        tb.append(el("tr", {}, [name, el("td", { className: "zahl", textContent: k.antworten }), el("td", { className: "aktionen" }, [oeffnen, " ", csv])]));
+      }
+      t.append(tb);
+      box.append(t);
+    }
+
+    const h = $("#hinweise");
+    if (!setup.netz) h.append(el("p", { className: "warnung", textContent: "Kein Netzwerk gefunden. Handys können sich erst verbinden, wenn dieser Rechner im WLAN ist. Danach Dicite! neu starten." }));
+    h.append(
+      el("p", {}, [el("b", { textContent: "Handys verbinden sich mit " }), el("code", { textContent: setup.adresse }), " – Laptop und Handys müssen im gleichen WLAN sein. Fragt Windows nach Netzwerkzugriff, bitte „Zugriff zulassen“ wählen."]),
+      el("p", {}, [el("b", { textContent: "Antworten und eigene Fragebögen: " }), el("code", { textContent: setup.ordner }), " (eigene Fragebögen als .json-Datei in den Ordner „Fragen“ legen, Anleitung liegt dort)."])
+    );
+  }
+
+  $("#beenden").addEventListener("click", async () => {
+    if (!confirm("Dicite! beenden? Laufende Umfragen werden geschlossen, alle Antworten bleiben gespeichert.")) return;
+    try { await post("/api/beenden", {}); } catch {}
+    const m = el("div", { className: "beendet" }, [
+      el("img", { src: "/static/logos/dicite-mark.svg", alt: "" }),
+      el("h1", { textContent: "Dicite! ist beendet." }),
+      el("p", { textContent: "Alle Antworten sind gespeichert. Dieses Fenster kann geschlossen werden." })
+    ]);
+    document.body.replaceChildren(m);
+  });
+
+  $("#form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const kurs = $("#kurs").value.trim();
+    if (!kurs) { $("#fehler").textContent = "Bitte einen Kursnamen eingeben."; return; }
+    starten(kurs, $("#bogen").value, $("#neu").checked);
+  });
+
+  (async () => {
+    setup = await (await fetch("/api/setup")).json();
+    render();
+    $("#kurs").focus();
+  })();
+})();
+</script>
+</body>
+</html>

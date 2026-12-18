@@ -1,0 +1,384 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"io/fs"
+	"net"
+	"net/http"
+	"os"
+	"regexp"
+	"strings"
+	"time"
+
+	"rsc.io/qr"
+)
+
+func (a *App) routen() http.Handler {
+	statisch, _ := fs.Sub(webFS, "web")
+	mux := http.NewServeMux()
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(statisch)))
+
+	// Lehrkraft (nur auf diesem Rechner)
+	mux.HandleFunc("GET /{$}", a.nurLehrkraft(seite("start.html")))
+	mux.HandleFunc("GET /praesentation", a.nurLehrkraft(seite("praesentation.html")))
+	mux.HandleFunc("GET /api/setup", a.nurLehrkraft(a.setup))
+	mux.HandleFunc("POST /api/start", a.nurLehrkraft(a.starten))
+	mux.HandleFunc("GET /api/config", a.nurLehrkraft(a.config))
+	mux.HandleFunc("GET /api/live", a.nurLehrkraft(a.live))
+	mux.HandleFunc("POST /api/ausblenden", a.nurLehrkraft(a.ausblenden))
+	mux.HandleFunc("GET /api/export.csv", a.nurLehrkraft(a.export))
+	mux.HandleFunc("GET /qr.svg", a.nurLehrkraft(a.qrBild))
+	mux.HandleFunc("GET /editor", a.nurLehrkraft(seite("editor.html")))
+	mux.HandleFunc("GET /api/bogen", a.nurLehrkraft(a.bogenLaden))
+	mux.HandleFunc("POST /api/bogen", a.nurLehrkraft(a.bogenSpeichern))
+	mux.HandleFunc("POST /api/bogen/loeschen", a.nurLehrkraft(a.bogenLoeschen))
+	mux.HandleFunc("POST /api/beenden", a.nurLehrkraft(a.beenden))
+	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("dicite")) })
+
+	// Schülerinnen und Schüler (Pfad mit Zufallscode)
+	mux.HandleFunc("GET /{code}", a.schueler(formularSeite))
+	mux.HandleFunc("GET /api/s/{code}/config", a.schueler(a.schuelerConfig))
+	mux.HandleFunc("GET /api/s/{code}/eigene", a.schueler(a.eigeneAntworten))
+	mux.HandleFunc("POST /api/s/{code}/antwort", a.schueler(a.antwort))
+
+	return sicherheitsKoepfe(mux)
+}
+
+func sicherheitsKoepfe(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("X-Frame-Options", "DENY")
+		if !strings.HasPrefix(r.URL.Path, "/static/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+// Lehrkraft = Anfrage kommt von diesem Rechner, an eine Adresse dieses Rechners
+// (Host-Prüfung gegen DNS-Rebinding). Schreibende Anfragen brauchen zusätzlich
+// den Kopf „X-Dicite“, den fremde Webseiten nicht ohne Erlaubnis senden können.
+func (a *App) istLehrkraft(r *http.Request) bool {
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil || !a.eigene[strings.TrimPrefix(ip, "::ffff:")] {
+		return false
+	}
+	host, _, err := net.SplitHostPort(r.Host)
+	if err != nil {
+		host = r.Host
+	}
+	host = strings.Trim(host, "[]")
+	if host != "localhost" && !a.eigene[host] {
+		return false
+	}
+	if r.Method == http.MethodPost && r.Header.Get("X-Dicite") != "1" {
+		return false
+	}
+	return true
+}
+
+func (a *App) nurLehrkraft(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !a.istLehrkraft(r) {
+			nichtGefunden(w)
+			return
+		}
+		h(w, r)
+	}
+}
+
+var codeMuster = regexp.MustCompile(`^[a-z0-9]{5}$`)
+
+func (a *App) schueler(h func(http.ResponseWriter, *http.Request, *Umfrage)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		code := strings.ToLower(r.PathValue("code"))
+		a.mu.Lock()
+		u := a.aktiv
+		a.mu.Unlock()
+		if !codeMuster.MatchString(code) || u == nil || u.Code != code {
+			nichtGefunden(w)
+			return
+		}
+		h(w, r, u)
+	}
+}
+
+func nichtGefunden(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusNotFound)
+	b, _ := webFS.ReadFile("web/nicht-gefunden.html")
+	w.Write(b)
+}
+
+// seite liefert eine eingebettete HTML-Datei aus.
+func seite(name string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		b, err := webFS.ReadFile("web/" + name)
+		if err != nil {
+			http.Error(w, "Seite fehlt", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(b)
+	}
+}
+
+func formularSeite(w http.ResponseWriter, r *http.Request, _ *Umfrage) { seite("formular.html")(w, r) }
+
+func json200(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func lesen(r *http.Request, v any) bool {
+	b, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
+	return err == nil && json.Unmarshal(b, v) == nil
+}
+
+func (a *App) formURL(u *Umfrage) string {
+	return fmt.Sprintf("http://%s:%d/%s", a.ip, a.port, u.Code)
+}
+
+// ---------- Lehrkraft ----------
+
+func (a *App) setup(w http.ResponseWriter, r *http.Request) {
+	type bogenInfo struct {
+		ID, Name string
+		Fragen   int
+		Eigen    bool
+	}
+	var boegen []bogenInfo
+	for _, fb := range a.frageboegen() {
+		boegen = append(boegen, bogenInfo{fb.ID, fb.Name, len(fb.echteFragen()), strings.HasPrefix(fb.ID, "eigen-")})
+	}
+	a.mu.Lock()
+	var aktiv any
+	if a.aktiv != nil {
+		aktiv = map[string]any{"kurs": a.aktiv.Kurs, "fragebogen": a.aktiv.Bogen.ID}
+	}
+	a.mu.Unlock()
+	json200(w, map[string]any{
+		"version": version, "frageboegen": boegen, "kurse": a.kurse(), "aktiv": aktiv,
+		"ordner": a.ordner, "netz": a.ip != "127.0.0.1", "adresse": fmt.Sprintf("%s:%d", a.ip, a.port),
+	})
+}
+
+func (a *App) starten(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Kurs       string `json:"kurs"`
+		Fragebogen string `json:"fragebogen"`
+		Neu        bool   `json:"neu"`
+	}
+	if !lesen(r, &req) {
+		http.Error(w, "Ungültige Anfrage", http.StatusBadRequest)
+		return
+	}
+	req.Kurs = strings.TrimSpace(req.Kurs)
+	if req.Kurs == "" || len([]rune(req.Kurs)) > 80 {
+		http.Error(w, "Bitte einen Kursnamen eingeben (höchstens 80 Zeichen).", http.StatusBadRequest)
+		return
+	}
+	fb := a.bogen(req.Fragebogen)
+	if fb == nil {
+		http.Error(w, "Diesen Fragebogen gibt es nicht.", http.StatusBadRequest)
+		return
+	}
+	pfad := a.datenPfad(req.Kurs, fb.ID)
+	if req.Neu {
+		if _, err := os.Stat(pfad); err == nil {
+			archiv := strings.TrimSuffix(pfad, ".json") + "--archiv-" + time.Now().Format("2006-01-02-150405") + ".json.bak"
+			if err := os.Rename(pfad, archiv); err != nil {
+				http.Error(w, "Archivieren fehlgeschlagen: "+err.Error(), http.StatusInternalServerError)
+				return
+			}
+		}
+	}
+	u, err := neueUmfrage(req.Kurs, fb, pfad, zufall(5))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	a.mu.Lock()
+	alt := a.aktiv
+	a.aktiv = u
+	a.mu.Unlock()
+	if alt != nil {
+		close(alt.ende)
+	}
+	fmt.Printf("  Umfrage gestartet: %s · %s · %s\n", u.Kurs, fb.Name, a.formURL(u))
+	json200(w, map[string]any{"ok": true})
+}
+
+func (a *App) aktuelle(w http.ResponseWriter) *Umfrage {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.aktiv == nil {
+		http.Error(w, "Keine Umfrage aktiv", http.StatusConflict)
+	}
+	return a.aktiv
+}
+
+func (a *App) config(w http.ResponseWriter, r *http.Request) {
+	u := a.aktuelle(w)
+	if u == nil {
+		return
+	}
+	url := a.formURL(u)
+	json200(w, map[string]any{
+		"kurs": u.Kurs, "titel": u.Bogen.Titel, "untertitel": u.Bogen.Untertitel, "folientext": u.Bogen.Folientext,
+		"fragen": u.Bogen.Fragen, "url": url, "anzeige": strings.TrimPrefix(url, "http://"), "code": u.Code,
+	})
+}
+
+func (a *App) live(w http.ResponseWriter, r *http.Request) {
+	u := a.aktuelle(w)
+	if u == nil {
+		return
+	}
+	fl, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "Streaming nicht möglich", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	puls := time.NewTicker(15 * time.Second)
+	defer puls.Stop()
+	for {
+		warte := u.warteKanal()
+		b, _ := json.Marshal(u.Stand())
+		fmt.Fprintf(w, "data: %s\n\n", b)
+		fl.Flush()
+	warten:
+		for {
+			select {
+			case <-warte:
+				break warten
+			case <-u.ende:
+				fmt.Fprint(w, "event: wechsel\ndata: {}\n\n")
+				fl.Flush()
+				return
+			case <-puls.C:
+				fmt.Fprint(w, ": puls\n\n")
+				fl.Flush()
+			case <-r.Context().Done():
+				return
+			}
+		}
+	}
+}
+
+func (a *App) ausblenden(w http.ResponseWriter, r *http.Request) {
+	u := a.aktuelle(w)
+	if u == nil {
+		return
+	}
+	var req struct {
+		K string `json:"k"`
+	}
+	if !lesen(r, &req) {
+		http.Error(w, "Ungültige Anfrage", http.StatusBadRequest)
+		return
+	}
+	json200(w, map[string]any{"ok": u.Umschalten(req.K)})
+}
+
+func (a *App) export(w http.ResponseWriter, r *http.Request) {
+	var u *Umfrage
+	if kurs := r.URL.Query().Get("kurs"); kurs != "" {
+		// Export eines früheren Kurses von der Startseite aus
+		fb := a.bogen(r.URL.Query().Get("fragebogen"))
+		if fb == nil {
+			http.Error(w, "Fragebogen nicht gefunden", http.StatusNotFound)
+			return
+		}
+		var err error
+		if u, err = neueUmfrage(kurs, fb, a.datenPfad(kurs, fb.ID), ""); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	} else if u = a.aktuelle(w); u == nil {
+		return
+	}
+	name := fmt.Sprintf("dicite-%s-%s.csv", kuerzel(u.Kurs), time.Now().Format("2006-01-02"))
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	w.Write(u.CSV())
+}
+
+func (a *App) qrBild(w http.ResponseWriter, r *http.Request) {
+	u := a.aktuelle(w)
+	if u == nil {
+		return
+	}
+	url := a.formURL(u)
+	a.mu.Lock()
+	svg, ok := a.qrCache[url]
+	a.mu.Unlock()
+	if !ok {
+		c, err := qr.Encode(url, qr.M)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		svg = qrSVG(c)
+		a.mu.Lock()
+		a.qrCache[url] = svg
+		a.mu.Unlock()
+	}
+	w.Header().Set("Content-Type", "image/svg+xml")
+	w.Write(svg)
+}
+
+func qrSVG(c *qr.Code) []byte {
+	const rand = 3
+	n := c.Size + 2*rand
+	var sb strings.Builder
+	fmt.Fprintf(&sb, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" shape-rendering="crispEdges">`, n, n)
+	fmt.Fprintf(&sb, `<rect width="%d" height="%d" fill="#FFFFFF"/><path fill="#1B2421" d="`, n, n)
+	for y := 0; y < c.Size; y++ {
+		for x := 0; x < c.Size; x++ {
+			if c.Black(x, y) {
+				fmt.Fprintf(&sb, "M%d %dh1v1h-1z", x+rand, y+rand)
+			}
+		}
+	}
+	sb.WriteString(`"/></svg>`)
+	return []byte(sb.String())
+}
+
+// ---------- Schülerinnen und Schüler ----------
+
+func (a *App) schuelerConfig(w http.ResponseWriter, r *http.Request, u *Umfrage) {
+	json200(w, map[string]any{"kurs": u.Kurs, "titel": u.Bogen.Titel, "untertitel": u.Bogen.Untertitel, "fragen": u.Bogen.Fragen})
+}
+
+var geraetMuster = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
+
+func (a *App) eigeneAntworten(w http.ResponseWriter, r *http.Request, u *Umfrage) {
+	g := r.Header.Get("X-Geraet")
+	if !geraetMuster.MatchString(g) {
+		json200(w, map[string]any{"antworten": nil})
+		return
+	}
+	json200(w, map[string]any{"antworten": u.Eigene(g)})
+}
+
+func (a *App) antwort(w http.ResponseWriter, r *http.Request, u *Umfrage) {
+	var req struct {
+		Geraet    string                     `json:"geraet"`
+		Antworten map[string]json.RawMessage `json:"antworten"`
+	}
+	if !lesen(r, &req) || !geraetMuster.MatchString(req.Geraet) {
+		http.Error(w, "Ungültige Anfrage", http.StatusBadRequest)
+		return
+	}
+	if !u.Abgeben(req.Geraet, req.Antworten) {
+		http.Error(w, "Keine gültigen Antworten", http.StatusBadRequest)
+		return
+	}
+	json200(w, map[string]any{"ok": true})
+}

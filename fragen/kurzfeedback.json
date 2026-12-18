@@ -1,0 +1,66 @@
+{
+  "name": "Kurzes Kursfeedback",
+  "titel": "Wie war’s im Kurs?",
+  "untertitel": "Deine ehrliche Meinung hilft, den Unterricht besser zu machen.",
+  "folientext": "Scannt den Code – anonym, in einer Minute.",
+  "fragen": [
+    {
+      "id": "gesamt",
+      "typ": "skala",
+      "frage": "Wie zufrieden bist du insgesamt mit dem Kurs?",
+      "links": "gar nicht",
+      "rechts": "sehr"
+    },
+    {
+      "id": "erklaerungen",
+      "typ": "skala",
+      "frage": "Wie verständlich waren die Erklärungen?",
+      "links": "kaum verständlich",
+      "rechts": "sehr verständlich"
+    },
+    {
+      "id": "material",
+      "typ": "skala",
+      "frage": "Wie hilfreich waren die Materialien (Arbeitsblätter, Folien, Aufgaben)?",
+      "links": "nicht hilfreich",
+      "rechts": "sehr hilfreich"
+    },
+    {
+      "id": "klima",
+      "typ": "skala",
+      "frage": "Wie wohl hast du dich im Kurs gefühlt?",
+      "links": "unwohl",
+      "rechts": "sehr wohl"
+    },
+    {
+      "id": "tempo",
+      "typ": "auswahl",
+      "frage": "Das Tempo im Unterricht war …",
+      "optionen": [
+        "zu langsam",
+        "genau richtig",
+        "zu schnell"
+      ]
+    },
+    {
+      "id": "aufwand",
+      "typ": "auswahl",
+      "frage": "Der Arbeitsaufwand (Hausaufgaben, Vorbereitung) war …",
+      "optionen": [
+        "zu gering",
+        "angemessen",
+        "zu hoch"
+      ]
+    },
+    {
+      "id": "bleiben",
+      "typ": "text",
+      "frage": "Was soll unbedingt so bleiben?"
+    },
+    {
+      "id": "aendern",
+      "typ": "text",
+      "frage": "Was sollte sich ändern oder besser werden?"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+dist/
+*.tmp
+rsrc_windows_*.syso
