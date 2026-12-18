@@ -22,10 +22,13 @@ live auf den Folien am Beamer.
    | macOS (Intel und Apple-Chip) | `Dicite-macOS.zip` (entpacken, `Dicite.app` in „Programme“ ziehen) – oder `dicite-macos` (läuft im Terminal) |
    | Linux | `dicite-linux` (ARM: `dicite-linux-arm`) |
 
-2. Doppelklick. Der Browser öffnet die Startseite. (Windows, Linux und `dicite-macos` zeigen zusätzlich ein Fenster mit dem Status.)
+2. Doppelklick. Ein kleines Begrüßungsfenster öffnet sich. **Dicite! starten** – die Startseite öffnet sich im Browser.
 3. Kurs eingeben, Fragebogen wählen, **Umfrage starten**. Die Präsentation öffnet sich: `F` für Vollbild.
-4. **Beenden:** auf der Startseite **Dicite! beenden** – oder das Dicite!-Fenster schließen bzw. dort `Strg+C`.
-   Antworten sind immer schon gespeichert. Ein zweiter Doppelklick, während Dicite! läuft, öffnet nur die Startseite.
+4. **Beenden:** im Begrüßungsfenster oder auf der Startseite **Dicite! beenden** – oder einfach das Begrüßungsfenster schließen.
+   Antworten sind immer schon gespeichert. Ein zweiter Doppelklick, während Dicite! läuft, öffnet nur das Fenster wieder.
+
+Das Begrüßungsfenster nutzt den vorhandenen Edge oder Chrome (Windows hat Edge immer). Ohne diese Browser
+erscheint es als normaler Browser-Tab – dann beendet das Schließen dieses Tabs Dicite!.
 
 ### Beim ersten Start
 
@@ -35,7 +38,7 @@ Die Programme sind (noch) nicht signiert. Darum fragen die Systeme einmal nach:
   Danach fragt die Firewall nach Netzwerkzugriff: **Zugriff zulassen** – sonst erreichen die Handys den Laptop nicht.
 - **macOS:** Doppelklick wird abgelehnt → *Systemeinstellungen* → *Datenschutz & Sicherheit* → *Dennoch öffnen*.
   Meldet macOS, die App sei „beschädigt“, einmal im Terminal `xattr -cr /Applications/Dicite.app` ausführen
-  (die App ist nur nicht bei Apple registriert). `Dicite.app` hat kein Fenster und kein Dock-Symbol – alles läuft im Browser.
+  (die App ist nur nicht bei Apple registriert). `Dicite.app` zeigt nur das Begrüßungsfenster, alles Weitere läuft im Browser.
 - **Linux:** Datei ausführbar machen (`chmod +x dicite-linux`) oder im Dateimanager „Als Programm ausführen“ erlauben.
 
 ### Präsentation
@@ -97,6 +100,7 @@ Aufbau:
 | `handler.go` | Webserver: Lehrkraft-Seiten (nur vom eigenen Rechner), Schüler-Seiten (mit Zufallscode) |
 | `umfrage.go` | Fragebögen, Antworten, Live-Stand, CSV |
 | `editor.go` | eigene Fragebögen speichern und löschen, Beenden |
+| `fenster.go` | Begrüßungsfenster, Start auf Knopfdruck, Ende beim Schließen |
 | `web/` | Startseite, Präsentation, Handy-Formular, Designsystem (Schriften, Logos, `dicite.css`) |
 | `fragen/` | eingebaute Fragebögen |
 | `tools/macuniversal/` | fügt die beiden macOS-Programme zu einer Datei zusammen |
@@ -106,3 +110,5 @@ Aufbau:
 
 Gestaltung nach dem Dicite!-Designsystem (Tabula-Grün, Cera-Amber, Fraunces und Nunito).
 Bewusste Abweichung: Der ausführliche Fragebogen enthält eine Schulnote (1–6).
+
+Für einen Rechner ohne Bildschirm: `dicite-linux --kein-browser` startet sofort ohne Fenster (Beenden mit `Strg+C`).

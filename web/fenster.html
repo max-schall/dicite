@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicite!</title>
+<link rel="icon" href="/static/logos/dicite-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/dicite.css">
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; font-size: 16px; line-height: 24px; }
+  main { flex: 1; display: flex; flex-direction: column; padding: var(--space-8) var(--space-8) var(--space-6); max-width: 520px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+  .marke { width: 72px; height: 72px; flex: none; }
+  main > section { flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
+  main > section .unten { align-self: stretch; }
+  h1 { font: 700 34px/40px var(--display); letter-spacing: -.01em; margin: var(--space-6) 0 var(--space-3); }
+  p { margin: 0 0 var(--space-4); }
+  .leise { color: var(--ink-muted); font-size: 14px; line-height: 20px; }
+  .knopf { width: 100%; justify-content: center; }
+  .knopf + .knopf { margin-top: var(--space-3); }
+  .unten { margin-top: auto; padding-top: var(--space-6); }
+  .status { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
+    background: var(--brand-tint); color: var(--brand); font-weight: 800; font-size: 14px; }
+  .status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--scale-5); animation: puls 2s ease-in-out infinite; }
+  @keyframes puls { 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .status::before { animation: none; } }
+  .adresse { background: var(--surface-raised); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-4) var(--space-6); margin: var(--space-6) 0; }
+  .adresse .overline { display: block; margin-bottom: var(--space-1); }
+  .adresse strong { font: 800 26px/32px var(--sans); font-variant-numeric: tabular-nums; }
+  .fehler { color: var(--danger); font-weight: 700; }
+  footer { padding: 0 var(--space-8) var(--space-4); text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img class="marke" src="/static/logos/dicite-mark.svg" alt="">
+
+  <section id="willkommen">
+    <h1>Willkommen bei Dicite!</h1>
+    <p>Anonymes Feedback zum Unterricht: Die Klasse antwortet per Handy, die Ergebnisse erscheinen live auf den Folien.</p>
+    <p class="leise">Nach dem Start öffnet sich die Startseite im Browser. Laptop und Handys müssen im gleichen WLAN sein.</p>
+    <p class="fehler" id="fehler" role="alert" hidden></p>
+    <div class="unten">
+      <button class="knopf" id="starten" type="button">Dicite! starten</button>
+    </div>
+  </section>
+
+  <section id="laeuft" hidden>
+    <h1>Dicite! ist bereit.</h1>
+    <span class="status">Läuft</span>
+    <div class="adresse">
+      <span class="overline">Adresse für die Handys</span>
+      <strong id="adresse"></strong>
+    </div>
+    <p class="fehler" id="keinNetz" hidden>Kein Netzwerk gefunden – Handys können sich nicht verbinden. Bitte mit dem WLAN verbinden und Dicite! neu starten.</p>
+    <p class="leise">Dieses Fenster offen lassen. Wird es geschlossen, endet Dicite!. Alle Antworten sind gespeichert.</p>
+    <div class="unten">
+      <button class="knopf" id="startseite" type="button">Startseite öffnen</button>
+      <button class="knopf zweit" id="beenden" type="button">Dicite! beenden</button>
+    </div>
+  </section>
+
+  <section id="beendet" hidden>
+    <h1>Dicite! ist beendet.</h1>
+    <p>Alle Antworten sind gespeichert. Dieses Fenster kann geschlossen werden.</p>
+  </section>
+</main>
+<footer class="leise" id="version"></footer>
+
+<script src="/static/skalieren.js" data-breite="480" data-hoehe="640"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const post = (url) => fetch(url, { method: "POST", headers: { "X-Dicite": "1" } });
+  let ende = false;
+
+  function zeige(id) {
+    for (const s of ["willkommen", "laeuft", "beendet"]) $("#" + s).hidden = s !== id;
+  }
+  function status(d) {
+    $("#version").textContent = "Version " + d.version;
+    if (!d.laeuft) { zeige("willkommen"); return; }
+    $("#adresse").textContent = d.adresse;
+    $("#keinNetz").hidden = d.netz;
+    zeige("laeuft");
+  }
+  function beendet() {
+    if (ende) return;
+    ende = true;
+    zeige("beendet");
+    setTimeout(() => window.close(), 1500);
+  }
+
+  $("#starten").addEventListener("click", async () => {
+    const k = $("#starten");
+    k.disabled = true; k.textContent = "Startet …";
+    try {
+      const r = await post("/api/fenster/starten");
+      if (!r.ok) throw new Error((await r.text()).trim());
+      status(await r.json());
+    } catch (e) {
+      $("#fehler").textContent = e.message || "Dicite! konnte nicht starten.";
+      $("#fehler").hidden = false;
+      k.disabled = false; k.textContent = "Dicite! starten";
+    }
+  });
+  $("#startseite").addEventListener("click", () => post("/api/fenster/startseite"));
+  $("#beenden").addEventListener("click", async () => {
+    try { await post("/api/beenden"); } catch {}
+    beendet();
+  });
+
+  // Verbindung halten: Schließt sich das Fenster, merkt Dicite! das und beendet sich.
+  // Bricht die Verbindung ab, weil Dicite! beendet wurde (z. B. auf der Startseite), zeigt das Fenster das an.
+  const live = new EventSource("/api/fenster/live");
+  live.onerror = async () => {
+    try { const r = await fetch("/api/fenster/status"); if (r.ok) { status(await r.json()); return; } } catch {}
+    live.close();
+    beendet();
+  };
+
+  fetch("/api/fenster/status").then(r => r.json()).then(status).catch(() => {});
+})();
+</script>
+</body>
+</html>

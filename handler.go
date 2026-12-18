@@ -35,6 +35,11 @@ func (a *App) routen() http.Handler {
 	mux.HandleFunc("POST /api/bogen", a.nurLehrkraft(a.bogenSpeichern))
 	mux.HandleFunc("POST /api/bogen/loeschen", a.nurLehrkraft(a.bogenLoeschen))
 	mux.HandleFunc("POST /api/beenden", a.nurLehrkraft(a.beenden))
+	mux.HandleFunc("GET /fenster", a.nurLehrkraft(seite("fenster.html")))
+	mux.HandleFunc("GET /api/fenster/status", a.nurLehrkraft(a.fensterStatus))
+	mux.HandleFunc("GET /api/fenster/live", a.nurLehrkraft(a.fensterLive))
+	mux.HandleFunc("POST /api/fenster/starten", a.nurLehrkraft(a.fensterStarten))
+	mux.HandleFunc("POST /api/fenster/startseite", a.nurLehrkraft(a.fensterStartseite))
 	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("dicite")) })
 
 	// Schülerinnen und Schüler (Pfad mit Zufallscode)

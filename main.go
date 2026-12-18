@@ -15,7 +15,6 @@ import (
 	"io/fs"
 	"math/big"
 	"net"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -36,19 +35,22 @@ var webFS embed.FS
 var fragenFS embed.FS
 
 type App struct {
-	ordner  string // Datenordner der Lehrkraft
-	port    int
-	ip      string
-	mu      sync.Mutex
-	aktiv   *Umfrage
-	eigene  map[string]bool // IP-Adressen dieses Rechners
-	qrCache map[string][]byte
+	ordner              string // Datenordner der Lehrkraft
+	wunschPort          int
+	port                int // 0, solange Dicite! noch nicht gestartet ist
+	ip                  string
+	mu                  sync.Mutex
+	aktiv               *Umfrage
+	eigene              map[string]bool // IP-Adressen dieses Rechners
+	qrCache             map[string][]byte
+	fenster, fensterGen int // offene Begrüßungsfenster
 }
 
 func main() {
 	port := flag.Int("port", 8000, "gewünschter Port (der nächste freie wird genommen)")
 	ordner := flag.String("daten", "", "Datenordner (Standard: Ordner „Dicite“ im Benutzerordner)")
-	ohneBrowser := flag.Bool("kein-browser", false, "Browser nicht automatisch öffnen")
+	ohneBrowser := flag.Bool("kein-browser", false, "ohne Fenster sofort starten (z. B. auf einem Server)")
+	flag.BoolVar(&nichtsOeffnen, "nichts-oeffnen", false, "keine Fenster oder Browser öffnen (für Tests)")
 	flag.Parse()
 
 	if *ordner == "" {
@@ -58,50 +60,19 @@ func main() {
 		}
 		*ordner = filepath.Join(home, "Dicite")
 	}
-	app := &App{ordner: *ordner, eigene: eigeneIPs(), qrCache: map[string][]byte{}}
+	app := &App{ordner: *ordner, wunschPort: *port, eigene: eigeneIPs(), qrCache: map[string][]byte{}}
 	if err := app.ordnerAnlegen(); err != nil {
 		abbruch("Der Datenordner konnte nicht angelegt werden: " + err.Error())
 	}
 
-	// Läuft Dicite! schon? Dann nur die Startseite öffnen statt ein zweites Mal zu starten.
-	if laeuftSchon(*port) {
-		url := fmt.Sprintf("http://localhost:%d/", *port)
-		fmt.Println("\n  Dicite! läuft bereits – die Startseite wird geöffnet: " + url)
-		if !*ohneBrowser {
-			browserOeffnen(url)
+	if *ohneBrowser {
+		if err := app.serverStarten(); err != nil {
+			abbruch(err.Error())
 		}
-		time.Sleep(2 * time.Second)
-		return
+		fmt.Println("\n  Beenden: Strg+C")
+		select {}
 	}
-
-	ln, p, err := lauschen(*port)
-	if err != nil {
-		abbruch("Kein freier Port gefunden: " + err.Error())
-	}
-	app.port = p
-	app.ip = lanIP()
-
-	start := fmt.Sprintf("http://localhost:%d/", p)
-	fmt.Println()
-	fmt.Println("  Dicite! " + version + " läuft.")
-	fmt.Println()
-	fmt.Println("  Startseite (nur auf diesem Rechner):  " + start)
-	fmt.Printf("  Adresse im Netz:                       http://%s:%d\n", app.ip, p)
-	fmt.Println("  Daten:                                 " + app.ordner)
-	if app.ip == "127.0.0.1" {
-		fmt.Println("\n  Achtung: Kein Netzwerk gefunden – Handys können sich nicht verbinden.")
-	}
-	fmt.Println("\n  Dieses Fenster offen lassen. Beenden: Fenster schließen, Strg+C")
-	fmt.Println("  oder auf der Startseite „Dicite! beenden“.")
-	fmt.Println()
-
-	if !*ohneBrowser {
-		go func() { time.Sleep(400 * time.Millisecond); browserOeffnen(start) }()
-	}
-	srv := &http.Server{Handler: app.routen(), ReadHeaderTimeout: 10 * time.Second}
-	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		abbruch(err.Error())
-	}
+	app.fensterBetrieb()
 }
 
 func abbruch(msg string) {
@@ -251,18 +222,6 @@ func lauschen(wunsch int) (net.Listener, int, error) {
 	return nil, 0, letzter
 }
 
-func laeuftSchon(port int) bool {
-	c := http.Client{Timeout: 700 * time.Millisecond}
-	r, err := c.Get(fmt.Sprintf("http://127.0.0.1:%d/api/ping", port))
-	if err != nil {
-		return false
-	}
-	defer r.Body.Close()
-	b := make([]byte, 16)
-	n, _ := r.Body.Read(b)
-	return string(b[:n]) == "dicite"
-}
-
 // IP-Adresse im lokalen Netz (es wird nichts gesendet).
 func lanIP() string {
 	c, err := net.Dial("udp", "10.255.255.255:1")
@@ -292,7 +251,13 @@ func eigeneIPs() map[string]bool {
 	return m
 }
 
+var nichtsOeffnen bool
+
 func browserOeffnen(url string) {
+	if nichtsOeffnen {
+		fmt.Println("  (würde öffnen: " + url + ")")
+		return
+	}
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
