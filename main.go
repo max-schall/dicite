@@ -120,20 +120,38 @@ Fragetypen ("typ"):
               "umgekehrt": true, wenn kleiner besser ist (z. B. Noten 1–6).
   matrix      mehrere Aussagen ("zeilen") auf derselben Skala wie bei skala;
               "darstellung": "zielscheibe" zeigt sie auf der Folie als Zielscheibe
-  auswahl     genau eine der "optionen"; "sprung": {"Antwort": "id einer späteren
-              Zwischenüberschrift" oder "ende"} überspringt Fragen
+  auswahl     genau eine der "optionen"
   mehrfach    beliebig viele der "optionen"
   rangfolge   "optionen" in eine Reihenfolge bringen
   punkte      "summe" Punkte (Standard 100) auf die "optionen" verteilen
   nps         Weiterempfehlung 0–10
   text        freie Antwort
   woerter     bis zu "anzahl" kurze Wörter (Standard 3), auf der Folie als Wortwolke
-  datum, uhrzeit
+  termin      Terminfindung: "termine": [{"datum": "2027-03-01", "von": "14:00",
+              "bis": "15:30"}, …] gibt Termine vor (✓ / ? / ✗); ohne Vorgaben tragen
+              alle ihre freien Zeiten ein und dicite! sucht Zeitfenster von "dauer"
+              Minuten (Standard 60). "ganzeTage": true sucht nur Tage,
+              "vorschlaege": true erlaubt eigene Zeiten zusätzlich zu den Vorgaben.
   datei       Datei hochladen (bis 10 MB)
   fragerunde  Fragen stellen und die der anderen unterstützen
   abschnitt   Zwischenüberschrift mit "id", "titel" und "text" (keine Frage)
 
 "pflicht": true macht eine Frage zur Pflichtfrage.
+
+Verzweigungen: Fragen vom Typ auswahl, mehrfach, skala und nps können "pfade"
+haben. Jeder Pfad gilt für bestimmte "antworten" (auswahl, mehrfach) oder
+"werte" (skala, nps) und hat eigene "fragen", die wiederum verzweigen können.
+Danach geht es für alle gemeinsam weiter; "ende": true beendet den Fragebogen
+nach dem Pfad. Beispiel:
+
+    { "id": "teilnahme", "typ": "auswahl", "frage": "Warst du dabei?",
+      "optionen": ["ja", "nein"],
+      "pfade": [
+        { "antworten": ["ja"],   "fragen": [ { "id": "note", "typ": "skala", "frage": "Wie war es?" } ] },
+        { "antworten": ["nein"], "fragen": [ { "id": "grund", "typ": "text", "frage": "Warum nicht?" } ],
+          "ende": true }
+      ] }
+
 Ein Quiz entsteht mit "art": "quiz" am Fragebogen; richtige Antworten stehen
 bei auswahl und mehrfach in "richtig": ["…"].
 

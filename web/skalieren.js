@@ -6,7 +6,9 @@
   const skalieren = () => {
     let z = innerWidth / breite;
     if (hoehe) z = Math.min(z, innerHeight / hoehe);
-    document.body.style.zoom = Math.max(1, Math.min(z, 2.2)).toFixed(3);
+    z = Math.max(1, Math.min(z, 2.2)).toFixed(3);
+    document.body.style.zoom = z;
+    document.body.style.setProperty("--zoom", z);   // für Breiten in vw (vw kennt den Zoom nicht)
   };
   addEventListener("resize", skalieren);
   skalieren();

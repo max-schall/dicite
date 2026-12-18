@@ -65,12 +65,14 @@ dicite! bringt keine fertigen Fragebögen mit. Du legst sie auf der Startseite �
 - **Punkte verteilen:** z. B. 100 Punkte auf mehrere Antworten. Die Folie zeigt die durchschnittlichen Punkte.
 - **Weiterempfehlung (0–10):** die bekannte Frage „Wie wahrscheinlich würdest du … empfehlen?“ mit Net Promoter Score auf der Folie.
 - **Freitext** und **Wortwolke** (bis zu fünf kurze Wörter pro Person, häufige Wörter erscheinen größer).
-- **Datum** und **Uhrzeit**, z. B. für Terminabfragen.
+- **Terminfindung:** den besten Zeitpunkt für etwas finden. Entweder Termine vorgeben (einzeln oder mehrere auf einmal, z. B. „alle Werktage vom 1. bis 12. März, 14–16 Uhr“), zu denen alle ✓ passt, ? notfalls oder ✗ geht nicht sagen. Oder alle tragen ein, wann sie Zeit haben, und dicite! sucht die Zeitfenster, in denen die meisten für die gewünschte Dauer am Stück können. Beides lässt sich kombinieren, auch nur mit ganzen Tagen.
 - **Datei hochladen:** bis 10 MB, z. B. ein Foto vom Arbeitsergebnis. Bilder erscheinen auf der Folie, andere Dateien lassen sich herunterladen. Der Dateiname wird nicht gespeichert, die Dateien liegen im Ordner `Dateien`.
 - **Fragerunde:** Alle können live Fragen stellen und die Fragen der anderen mit ▲ unterstützen. Die Folie sortiert nach Stimmen.
 - **Zwischenüberschrift**, um längere Fragebögen zu gliedern.
 
-Jede Frage kann **Pflichtfrage** sein. Bei „Eine Antwort wählen“ lässt sich pro Antwort festlegen, wie es **danach** weitergeht: normal weiter, zu einer späteren Zwischenüberschrift springen oder fertig sein. So bekommen z. B. nur die eine Zusatzfrage, die „Nein“ gesagt haben.
+Jede Frage kann **Pflichtfrage** sein.
+
+**Verzweigungen:** Fragen mit einer oder mehreren Antworten, Skalen und die Weiterempfehlung können sich verzweigen. Im Editor erscheinen die Zweige nebeneinander. Jeder Zweig gehört zu bestimmten Antworten und hat eigene Fragen, die sich wiederum verzweigen können. Unter den Zweigen laufen die Wege wieder zusammen. Ein Zweig kann den Fragebogen auch beenden. So bekommen z. B. nur die, die „Nein“ gesagt haben, eine Zusatzfrage, und danach geht es für alle gemeinsam weiter. Auf dem Handy erscheinen die Fragen eines Zweigs erst bei passender Antwort, auf den Folien steht dazu „nur bei …“.
 
 ### Quiz
 

@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -37,27 +38,73 @@ const (
 
 // Frage ist ein Eintrag eines Fragebogens. Typen:
 //
-//	skala, matrix, auswahl, mehrfach, rangfolge, punkte, nps,
-//	text, woerter, datum, uhrzeit, datei, fragerunde, abschnitt
+//	skala, matrix, auswahl, mehrfach, rangfolge, punkte, nps, termin,
+//	text, woerter, datei, fragerunde, abschnitt
+//	(datum und uhrzeit gibt es nur noch für ältere Fragebögen)
+//
+// Fragen der Typen auswahl, mehrfach, skala und nps können sich verzweigen:
+// Jeder Pfad gehört zu bestimmten Antworten und hat eigene Fragen (auch mit
+// weiteren Verzweigungen). Danach geht es für alle gemeinsam weiter, außer ein
+// Pfad endet den Fragebogen („Ende“).
 type Frage struct {
-	ID          string            `json:"id,omitempty"`
-	Typ         string            `json:"typ"`
-	Frage       string            `json:"frage,omitempty"`
-	Titel       string            `json:"titel,omitempty"` // nur bei abschnitt
-	Text        string            `json:"text,omitempty"`  // nur bei abschnitt
-	Optionen    []string          `json:"optionen,omitempty"`
-	Zeilen      []string          `json:"zeilen,omitempty"` // Aussagen einer Matrix
-	Von         int               `json:"von,omitempty"`
-	Bis         int               `json:"bis,omitempty"`
-	Umgekehrt   bool              `json:"umgekehrt,omitempty"` // kleiner = besser (z. B. Noten)
-	Links       string            `json:"links,omitempty"`
-	Rechts      string            `json:"rechts,omitempty"`
-	Darstellung string            `json:"darstellung,omitempty"` // matrix: "" (Balken) oder "zielscheibe"
-	Anzahl      int               `json:"anzahl,omitempty"`      // woerter: Wörter pro Person
-	Summe       int               `json:"summe,omitempty"`       // punkte: zu verteilende Punkte
-	Pflicht     bool              `json:"pflicht,omitempty"`
-	Sprung      map[string]string `json:"sprung,omitempty"`  // auswahl: Antwort → Abschnitt-id oder "ende"
-	Richtig     []string          `json:"richtig,omitempty"` // Quiz: richtige Antworten
+	ID          string   `json:"id,omitempty"`
+	Typ         string   `json:"typ"`
+	Frage       string   `json:"frage,omitempty"`
+	Titel       string   `json:"titel,omitempty"` // nur bei abschnitt
+	Text        string   `json:"text,omitempty"`  // nur bei abschnitt
+	Optionen    []string `json:"optionen,omitempty"`
+	Zeilen      []string `json:"zeilen,omitempty"` // Aussagen einer Matrix
+	Von         int      `json:"von,omitempty"`
+	Bis         int      `json:"bis,omitempty"`
+	Umgekehrt   bool     `json:"umgekehrt,omitempty"` // kleiner = besser (z. B. Noten)
+	Links       string   `json:"links,omitempty"`
+	Rechts      string   `json:"rechts,omitempty"`
+	Darstellung string   `json:"darstellung,omitempty"` // matrix: "" (Balken) oder "zielscheibe"
+	Anzahl      int      `json:"anzahl,omitempty"`      // woerter: Wörter pro Person
+	Summe       int      `json:"summe,omitempty"`       // punkte: zu verteilende Punkte
+	Pflicht     bool     `json:"pflicht,omitempty"`
+	Richtig     []string `json:"richtig,omitempty"` // Quiz: richtige Antworten
+	Pfade       []Pfad   `json:"pfade,omitempty"`   // Verzweigung
+
+	// termin
+	Termine     []Termin `json:"termine,omitempty"`     // vorgegebene Termine (optional)
+	Dauer       int      `json:"dauer,omitempty"`       // Minuten (Standard 60)
+	GanzeTage   bool     `json:"ganzeTage,omitempty"`   // nur Tage, keine Uhrzeiten
+	Vorschlaege bool     `json:"vorschlaege,omitempty"` // eigene Zeiten trotz Vorgaben erlaubt
+}
+
+// Pfad ist ein Zweig einer Verzweigung.
+type Pfad struct {
+	Antworten []string `json:"antworten,omitempty"` // bei auswahl und mehrfach
+	Werte     []int    `json:"werte,omitempty"`     // bei skala und nps
+	Ende      bool     `json:"ende,omitempty"`      // nach diesem Zweig ist der Fragebogen fertig
+	Fragen    []Frage  `json:"fragen"`
+}
+
+// Termin ist ein vorgegebener Termin; ohne Uhrzeit gilt der ganze Tag.
+type Termin struct {
+	Datum string `json:"datum"`
+	Von   string `json:"von,omitempty"`
+	Bis   string `json:"bis,omitempty"`
+}
+
+func (t Termin) schluessel() string {
+	s := t.Datum
+	if t.Von != "" {
+		s += " " + t.Von
+		if t.Bis != "" {
+			s += "-" + t.Bis
+		}
+	}
+	return s
+}
+
+func verzweigbar(typ string) bool {
+	switch typ {
+	case "auswahl", "mehrfach", "skala", "nps":
+		return true
+	}
+	return false
 }
 
 func (f Frage) von() int {
@@ -94,8 +141,42 @@ func (f Frage) summe() int {
 	return f.Summe
 }
 
+func (f Frage) dauer() int {
+	if f.Dauer < 5 {
+		return 60
+	}
+	return f.Dauer
+}
+
+// freieZeiten: Dürfen Teilnehmende eigene Zeiten eintragen?
+func (f Frage) freieZeiten() bool { return len(f.Termine) == 0 || f.Vorschlaege }
+
 func (f Frage) istQuizfrage() bool {
 	return len(f.Richtig) > 0 && (f.Typ == "auswahl" || f.Typ == "mehrfach")
+}
+
+// passt: Gehört die Antwort a zu diesem Pfad?
+func (p Pfad) passt(f Frage, a any) bool {
+	switch f.Typ {
+	case "auswahl":
+		s, ok := a.(string)
+		return ok && enthaelt(p.Antworten, s)
+	case "mehrfach":
+		for _, o := range liste(a) {
+			if enthaelt(p.Antworten, o) {
+				return true
+			}
+		}
+	case "skala", "nps":
+		if n, ok := zahl(a); ok {
+			for _, w := range p.Werte {
+				if w == n {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // Fragebogen ist eine JSON-Datei im Ordner „Fragen“ im Datenordner.
@@ -111,6 +192,21 @@ type Fragebogen struct {
 
 func (fb *Fragebogen) quiz() bool { return fb.Art == "quiz" }
 
+// alle: jeder Eintrag des Fragebogens, auch in Verzweigungen, in der Reihenfolge,
+// in der er auf dem Handy erscheint.
+func alle(l []Frage) []*Frage {
+	var out []*Frage
+	for i := range l {
+		out = append(out, &l[i])
+		for j := range l[i].Pfade {
+			out = append(out, alle(l[i].Pfade[j].Fragen)...)
+		}
+	}
+	return out
+}
+
+const maxTiefe = 6
+
 func (fb *Fragebogen) pruefen() error {
 	if len(fb.echteFragen()) == 0 {
 		return fmt.Errorf("keine Fragen")
@@ -119,58 +215,80 @@ func (fb *Fragebogen) pruefen() error {
 		return fmt.Errorf("unbekannte Art %q", fb.Art)
 	}
 	ids := map[string]bool{}
-	abschnitt := map[string]int{}
-	for i := range fb.Fragen {
-		f := &fb.Fragen[i]
-		if f.Typ == "abschnitt" {
-			if f.ID == "" {
-				f.ID = fmt.Sprintf("abschnitt-%d", i+1)
-			}
-			if ids[f.ID] {
-				return fmt.Errorf("Zwischenüberschrift %q: id doppelt", f.Titel)
-			}
-			ids[f.ID] = true
-			abschnitt[f.ID] = i
-			continue
+	var pruefe func(l []Frage, tiefe int) error
+	pruefe = func(l []Frage, tiefe int) error {
+		if tiefe > maxTiefe {
+			return fmt.Errorf("zu viele Verzweigungen ineinander (höchstens %d)", maxTiefe)
 		}
-		switch f.Typ {
-		case "skala", "matrix":
-			if f.bis() <= f.von() || f.bis()-f.von() > 10 {
-				return fmt.Errorf("Frage %q: ungültige Skala", f.ID)
-			}
-			if f.Typ == "matrix" && len(f.Zeilen) == 0 {
-				return fmt.Errorf("Frage %q: mindestens eine Aussage nötig", f.ID)
-			}
-		case "auswahl", "mehrfach", "rangfolge", "punkte":
-			if len(f.Optionen) < 2 {
-				return fmt.Errorf("Frage %q: mindestens zwei Optionen nötig", f.ID)
-			}
-		case "text", "woerter", "nps", "datum", "uhrzeit", "datei", "fragerunde":
-		default:
-			return fmt.Errorf("Frage %q: unbekannter Typ %q", f.ID, f.Typ)
-		}
-		if f.ID == "" || ids[f.ID] {
-			return fmt.Errorf("jede Frage braucht eine eigene id (Problem bei %q)", f.Frage)
-		}
-		ids[f.ID] = true
-		for _, r := range f.Richtig {
-			if !enthaelt(f.Optionen, r) {
-				return fmt.Errorf("Frage %q: richtige Antwort %q gibt es nicht", f.ID, r)
-			}
-		}
-	}
-	for i, f := range fb.Fragen {
-		for o, ziel := range f.Sprung {
-			if f.Typ != "auswahl" || !enthaelt(f.Optionen, o) {
-				return fmt.Errorf("Frage %q: Sprung bei unbekannter Antwort %q", f.ID, o)
-			}
-			if ziel == "ende" {
+		for i := range l {
+			f := &l[i]
+			if f.Typ == "abschnitt" {
+				if f.ID == "" {
+					f.ID = fmt.Sprintf("abschnitt-%d-%d", tiefe, i+1)
+				}
+				if ids[f.ID] {
+					return fmt.Errorf("Zwischenüberschrift %q: id doppelt", f.Titel)
+				}
+				ids[f.ID] = true
 				continue
 			}
-			if p, ok := abschnitt[ziel]; !ok || p <= i {
-				return fmt.Errorf("Frage %q: Sprünge gehen nur zu einer späteren Zwischenüberschrift", f.Frage)
+			switch f.Typ {
+			case "skala", "matrix":
+				if f.bis() <= f.von() || f.bis()-f.von() > 10 {
+					return fmt.Errorf("Frage %q: ungültige Skala", f.ID)
+				}
+				if f.Typ == "matrix" && len(f.Zeilen) == 0 {
+					return fmt.Errorf("Frage %q: mindestens eine Aussage nötig", f.ID)
+				}
+			case "auswahl", "mehrfach", "rangfolge", "punkte":
+				if len(f.Optionen) < 2 {
+					return fmt.Errorf("Frage %q: mindestens zwei Optionen nötig", f.ID)
+				}
+			case "termin":
+				for _, t := range f.Termine {
+					if !gueltigesDatum(t.Datum) || (t.Von != "" && !gueltigeZeit(t.Von)) || (t.Bis != "" && !gueltigeZeit(t.Bis)) {
+						return fmt.Errorf("Frage %q: ungültiger Termin %q", f.Frage, t.schluessel())
+					}
+				}
+			case "text", "woerter", "nps", "datum", "uhrzeit", "datei", "fragerunde":
+			default:
+				return fmt.Errorf("Frage %q: unbekannter Typ %q", f.ID, f.Typ)
+			}
+			if f.ID == "" || ids[f.ID] {
+				return fmt.Errorf("jede Frage braucht eine eigene id (Problem bei %q)", f.Frage)
+			}
+			ids[f.ID] = true
+			for _, r := range f.Richtig {
+				if !enthaelt(f.Optionen, r) {
+					return fmt.Errorf("Frage %q: richtige Antwort %q gibt es nicht", f.ID, r)
+				}
+			}
+			if len(f.Pfade) > 0 && !verzweigbar(f.Typ) {
+				return fmt.Errorf("Frage %q: diese Frageart kann sich nicht verzweigen", f.Frage)
+			}
+			for j, p := range f.Pfade {
+				if len(p.Antworten)+len(p.Werte) == 0 {
+					return fmt.Errorf("Frage %q: Zweig %d gehört zu keiner Antwort", f.Frage, j+1)
+				}
+				for _, o := range p.Antworten {
+					if !enthaelt(f.Optionen, o) {
+						return fmt.Errorf("Frage %q: Zweig mit unbekannter Antwort %q", f.Frage, o)
+					}
+				}
+				for _, w := range p.Werte {
+					if w < f.von() || w > f.bis() {
+						return fmt.Errorf("Frage %q: Zweig mit Wert %d außerhalb der Skala", f.Frage, w)
+					}
+				}
+				if err := pruefe(f.Pfade[j].Fragen, tiefe+1); err != nil {
+					return err
+				}
 			}
 		}
+		return nil
+	}
+	if err := pruefe(fb.Fragen, 0); err != nil {
+		return err
 	}
 	if fb.Name == "" {
 		fb.Name = fb.Titel
@@ -178,63 +296,100 @@ func (fb *Fragebogen) pruefen() error {
 	return nil
 }
 
-// Fragen ohne Abschnitte.
+// Fragen ohne Abschnitte, auch die in Verzweigungen.
 func (fb *Fragebogen) echteFragen() []Frage {
 	var out []Frage
-	for _, f := range fb.Fragen {
+	for _, f := range alle(fb.Fragen) {
 		if f.Typ != "abschnitt" {
-			out = append(out, f)
+			out = append(out, *f)
 		}
 	}
 	return out
 }
 
-// sichtbar wertet die Sprünge aus: welche Einträge sieht jemand mit diesen Antworten?
-// (Gleiche Regel wie im Handy-Formular.)
+// sichtbar wertet die Verzweigungen aus: welche Einträge sieht jemand mit diesen
+// Antworten? (Gleiche Regel wie im Handy-Formular.)
 func (fb *Fragebogen) sichtbar(a map[string]any) map[string]bool {
 	vis := map[string]bool{}
-	ziel, ende := "", false
-	for _, f := range fb.Fragen {
-		if ende {
-			break
-		}
-		if ziel != "" {
-			if f.Typ != "abschnitt" || f.ID != ziel {
-				continue
+	var gehe func(l []Frage) bool // false: Fragebogen ist zu Ende
+	gehe = func(l []Frage) bool {
+		for _, f := range l {
+			vis[f.ID] = true
+			ende := false
+			for _, p := range f.Pfade {
+				if p.passt(f, a[f.ID]) {
+					if !gehe(p.Fragen) {
+						return false
+					}
+					ende = ende || p.Ende
+				}
 			}
-			ziel = ""
-		}
-		vis[f.ID] = true
-		if s, ok := a[f.ID].(string); ok && f.Typ == "auswahl" {
-			switch z := f.Sprung[s]; z {
-			case "":
-			case "ende":
-				ende = true
-			default:
-				ziel = z
+			if ende {
+				return false
 			}
 		}
+		return true
 	}
+	gehe(fb.Fragen)
 	return vis
 }
 
 // fuerTeilnehmende: die Fragen ohne die richtigen Quiz-Antworten.
 func (fb *Fragebogen) fuerTeilnehmende() []Frage {
-	out := make([]Frage, len(fb.Fragen))
-	for i, f := range fb.Fragen {
-		f.Richtig = nil
-		out[i] = f
+	var kopie func(l []Frage) []Frage
+	kopie = func(l []Frage) []Frage {
+		out := make([]Frage, len(l))
+		for i, f := range l {
+			f.Richtig = nil
+			if len(f.Pfade) > 0 {
+				pf := make([]Pfad, len(f.Pfade))
+				for j, p := range f.Pfade {
+					p.Fragen = kopie(p.Fragen)
+					pf[j] = p
+				}
+				f.Pfade = pf
+			}
+			out[i] = f
+		}
+		return out
 	}
-	return out
+	return kopie(fb.Fragen)
 }
 
 func (fb *Fragebogen) frage(id string) *Frage {
-	for i := range fb.Fragen {
-		if fb.Fragen[i].ID == id && fb.Fragen[i].Typ != "abschnitt" {
-			return &fb.Fragen[i]
+	for _, f := range alle(fb.Fragen) {
+		if f.ID == id && f.Typ != "abschnitt" {
+			return f
 		}
 	}
 	return nil
+}
+
+func gueltigesDatum(s string) bool {
+	if !datumMuster.MatchString(s) {
+		return false
+	}
+	_, err := time.Parse("2006-01-02", s)
+	return err == nil
+}
+
+func gueltigeZeit(s string) bool {
+	if s == "24:00" {
+		return true
+	}
+	if !zeitMuster.MatchString(s) {
+		return false
+	}
+	_, err := time.Parse("15:04", s)
+	return err == nil
+}
+
+func minuten(s string) int {
+	if s == "24:00" {
+		return 24 * 60
+	}
+	t, _ := time.Parse("15:04", s)
+	return t.Hour()*60 + t.Minute()
 }
 
 type eintrag struct {
@@ -504,17 +659,48 @@ func (u *Umfrage) wert(f Frage, r json.RawMessage) (any, bool) {
 	case "datum", "uhrzeit":
 		var v string
 		if json.Unmarshal(r, &v) == nil {
-			if f.Typ == "datum" && datumMuster.MatchString(v) {
-				if _, err := time.Parse("2006-01-02", v); err == nil {
-					return v, true
-				}
+			if (f.Typ == "datum" && gueltigesDatum(v)) || (f.Typ == "uhrzeit" && v != "24:00" && gueltigeZeit(v)) {
+				return v, true
 			}
-			if f.Typ == "uhrzeit" && zeitMuster.MatchString(v) {
-				if _, err := time.Parse("15:04", v); err == nil {
-					return v, true
+		}
+	case "termin":
+		var v terminAntwort
+		if json.Unmarshal(r, &v) != nil {
+			return nil, false
+		}
+		out := terminAntwort{K: map[string]string{}}
+		for _, t := range f.Termine {
+			switch x := v.K[t.schluessel()]; x {
+			case "ja", "vielleicht", "nein":
+				out.K[t.schluessel()] = x
+			}
+		}
+		if f.freieZeiten() {
+			for _, z := range v.Z {
+				if len(out.Z) >= maxZeitraeume || !gueltigesDatum(z.D) {
+					continue
+				}
+				if f.GanzeTage {
+					z.V, z.B = "", ""
+				} else if !gueltigeZeit(z.V) || !gueltigeZeit(z.B) || minuten(z.V) >= minuten(z.B) {
+					continue
+				}
+				doppelt := false
+				for _, x := range out.Z {
+					doppelt = doppelt || x == z
+				}
+				if !doppelt {
+					out.Z = append(out.Z, z)
 				}
 			}
 		}
+		if len(out.K)+len(out.Z) == 0 {
+			return nil, false
+		}
+		if len(out.K) == 0 {
+			out.K = nil
+		}
+		return out, true
 	case "datei":
 		var v string
 		if json.Unmarshal(r, &v) == nil {
@@ -524,6 +710,212 @@ func (u *Umfrage) wert(f Frage, r json.RawMessage) (any, bool) {
 		}
 	}
 	return nil, false
+}
+
+const maxZeitraeume = 20
+
+type zeitraum struct {
+	D string `json:"d"`           // Datum
+	V string `json:"v,omitempty"` // von
+	B string `json:"b,omitempty"` // bis
+}
+
+type terminAntwort struct {
+	K map[string]string `json:"k,omitempty"` // vorgegebener Termin → ja / vielleicht / nein
+	Z []zeitraum        `json:"z,omitempty"` // eigene freie Zeiten
+}
+
+// alsTermin liest eine gespeicherte Antwort (nach dem Laden aus der Datei ist sie eine map).
+func alsTermin(v any) terminAntwort {
+	var t terminAntwort
+	if x, ok := v.(terminAntwort); ok {
+		return x
+	}
+	if b, err := json.Marshal(v); err == nil {
+		_ = json.Unmarshal(b, &t)
+	}
+	return t
+}
+
+func uhr(m int) string { return fmt.Sprintf("%02d:%02d", m/60, m%60) }
+
+// terminStand wertet eine Terminfindung aus: Stimmen zu den vorgegebenen Terminen und
+// die Zeitfenster, in denen die meisten am Stück Zeit haben.
+func terminStand(f Frage, rows []zeile) map[string]any {
+	type zaehler struct{ ja, vielleicht, nein int }
+	kz := map[string]*zaehler{}
+	for _, t := range f.Termine {
+		kz[t.schluessel()] = &zaehler{}
+	}
+	n, vorschlagende := 0, 0
+	tage := map[string]map[string]bool{}   // Datum → Personen (ganze Tage)
+	frei := map[string]map[string][]bool{} // Datum → Person → freie Viertelstunden
+	for _, r := range rows {
+		v, ok := r.e.A[f.ID]
+		if !ok {
+			continue
+		}
+		t := alsTermin(v)
+		if len(t.K)+len(t.Z) == 0 {
+			continue
+		}
+		n++
+		for k, x := range t.K {
+			if z := kz[k]; z != nil {
+				switch x {
+				case "ja":
+					z.ja++
+				case "vielleicht":
+					z.vielleicht++
+				case "nein":
+					z.nein++
+				}
+			}
+		}
+		if len(t.Z) > 0 {
+			vorschlagende++
+		}
+		for _, z := range t.Z {
+			if f.GanzeTage {
+				if tage[z.D] == nil {
+					tage[z.D] = map[string]bool{}
+				}
+				tage[z.D][r.g] = true
+				continue
+			}
+			if frei[z.D] == nil {
+				frei[z.D] = map[string][]bool{}
+			}
+			if frei[z.D][r.g] == nil {
+				frei[z.D][r.g] = make([]bool, 96)
+			}
+			for i := (minuten(z.V) + 14) / 15; i < minuten(z.B)/15; i++ {
+				frei[z.D][r.g][i] = true
+			}
+		}
+	}
+	termine := []map[string]any{}
+	for _, t := range f.Termine {
+		z := kz[t.schluessel()]
+		termine = append(termine, map[string]any{"k": t.schluessel(), "datum": t.Datum, "von": t.Von, "bis": t.Bis,
+			"ja": z.ja, "vielleicht": z.vielleicht, "nein": z.nein})
+	}
+	fenster := []map[string]any{}
+	if f.GanzeTage {
+		for d, p := range tage {
+			fenster = append(fenster, map[string]any{"datum": d, "n": len(p)})
+		}
+		sort.Slice(fenster, func(i, j int) bool {
+			if fenster[i]["n"].(int) != fenster[j]["n"].(int) {
+				return fenster[i]["n"].(int) > fenster[j]["n"].(int)
+			}
+			return fenster[i]["datum"].(string) < fenster[j]["datum"].(string)
+		})
+	} else {
+		type spanne struct {
+			d          string
+			start, end int // Viertelstunden
+			n          int
+		}
+		var spannen []spanne
+		L := (f.dauer() + 14) / 15
+		for d, personen := range frei {
+			// w[s]: Wie viele haben ab s die ganze Dauer am Stück frei?
+			w := make([]int, 96)
+			maxN := 0
+			for s := 0; s+L <= 96; s++ {
+				for _, slots := range personen {
+					ok := true
+					for i := s; i < s+L && ok; i++ {
+						ok = slots[i]
+					}
+					if ok {
+						w[s]++
+					}
+				}
+				maxN = max(maxN, w[s])
+			}
+			var gewaehlt []spanne
+			for k := maxN; k >= 1; k-- {
+				for s := 0; s+L <= 96; {
+					if w[s] < k {
+						s++
+						continue
+					}
+					e := s
+					for e+1+L <= 96 && w[e+1] >= k {
+						e++
+					}
+					sp := spanne{d, s, e + L, k}
+					// Mit weniger Personen wird ein Fenster nur länger; gleich lange Fenster nur einmal
+					doppelt := false
+					for _, g := range gewaehlt {
+						doppelt = doppelt || (g.start == sp.start && g.end == sp.end)
+					}
+					if !doppelt {
+						gewaehlt = append(gewaehlt, sp)
+					}
+					s = e + 1
+				}
+			}
+			spannen = append(spannen, gewaehlt...)
+		}
+		// Nur Fenster, in denen mindestens halb so viele können wie im besten
+		maxN := 0
+		for _, sp := range spannen {
+			maxN = max(maxN, sp.n)
+		}
+		spannen = slices.DeleteFunc(spannen, func(sp spanne) bool { return 2*sp.n < maxN })
+		sort.Slice(spannen, func(i, j int) bool {
+			a, b := spannen[i], spannen[j]
+			if a.n != b.n {
+				return a.n > b.n
+			}
+			if a.end-a.start != b.end-b.start {
+				return a.end-a.start > b.end-b.start
+			}
+			if a.d != b.d {
+				return a.d < b.d
+			}
+			return a.start < b.start
+		})
+		for _, sp := range spannen {
+			fenster = append(fenster, map[string]any{"datum": sp.d, "von": uhr(sp.start * 15), "bis": uhr(sp.end * 15), "n": sp.n})
+		}
+	}
+	if len(fenster) > 8 {
+		fenster = fenster[:8]
+	}
+	return map[string]any{"n": n, "termine": termine, "fenster": fenster, "vorschlagende": vorschlagende}
+}
+
+// terminText für die CSV-Datei.
+func terminText(f Frage, v any) string {
+	t := alsTermin(v)
+	var teile []string
+	for _, x := range f.Termine {
+		if s := t.K[x.schluessel()]; s != "" {
+			teile = append(teile, terminAnzeige(x.Datum, x.Von, x.Bis)+": "+s)
+		}
+	}
+	for _, z := range t.Z {
+		teile = append(teile, "frei "+terminAnzeige(z.D, z.V, z.B))
+	}
+	return strings.Join(teile, " | ")
+}
+
+func terminAnzeige(d, v, b string) string {
+	s := d
+	if t, err := time.Parse("2006-01-02", d); err == nil {
+		s = t.Format("02.01.2006")
+	}
+	if v != "" {
+		s += " " + v
+		if b != "" {
+			s += "–" + b
+		}
+	}
+	return s
 }
 
 // Abgeben prüft die Antworten gegen den Fragebogen und speichert sie.
@@ -1016,6 +1408,8 @@ func (u *Umfrage) stand(voll bool) map[string]any {
 				}
 			}
 			fragen[f.ID] = map[string]any{"summe": s, "n": n}
+		case "termin":
+			fragen[f.ID] = terminStand(f, rows)
 		case "datum", "uhrzeit":
 			c, n := map[string]int{}, 0
 			for _, r := range rows {
@@ -1196,6 +1590,8 @@ func (u *Umfrage) CSV() []byte {
 					}
 				}
 				s = strings.Join(teile, " | ")
+			case f.Typ == "termin":
+				s = terminText(f, v)
 			case f.Typ == "datei":
 				if d := u.daten.Dateien[fmt.Sprint(v)]; d != nil {
 					s = filepath.Join(ordner, d.Datei)

@@ -93,6 +93,28 @@
   .rest.voll { color: var(--brand); }
   .rest.zuviel { color: var(--danger); }
 
+  /* Terminfindung */
+  .terminliste { clear: both; display: grid; gap: var(--space-2); }
+  .trow { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+  .trow:first-child { border-top: 0; }
+  .tname { flex: 1; min-width: 0; line-height: 22px; }
+  .tname b { display: block; }
+  .tname span { font-size: 15px; color: var(--ink-muted); }
+  .tw { flex: none; display: flex; gap: 4px; }
+  .tw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .tw label { width: 52px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid var(--line-strong); border-radius: var(--radius-md); cursor: pointer; user-select: none; font: 800 20px/1 var(--sans); }
+  .tw label small { font: 700 10px/1.1 var(--sans); margin-top: 3px; color: var(--ink-muted); }
+  .tw input:checked + label.ja { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  .tw input:checked + label.vielleicht { background: var(--accent-tint); border-color: var(--accent); }
+  .tw input:checked + label.nein { background: var(--surface-sunken); border-color: var(--ink-muted); }
+  .tw input:checked + label small { color: inherit; }
+  .tw input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .zeiten { clear: both; display: grid; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
+  .zrow { display: grid; grid-template-columns: 1fr 44px; gap: var(--space-2); align-items: center; padding: var(--space-2); border-radius: var(--radius-md); background: var(--surface-sunken); }
+  .zrow .vonbis { grid-column: 1; display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-2); align-items: center; font-size: 15px; color: var(--ink-muted); }
+  .zrow .weg { grid-column: 2; grid-row: 1 / span 2; width: 44px; height: 44px; border: 2px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); font: 800 20px var(--sans); cursor: pointer; }
+  .zrow input.feld { min-height: 44px; padding: var(--space-2); background: var(--surface-raised); }
+
   /* Datei */
   .datei { clear: both; }
   .datei input[type=file] { width: 100%; font: 400 16px var(--sans); color: var(--ink); }
@@ -175,7 +197,9 @@
 
   let config, name = "";
   const quiz = () => config.art === "quiz";
-  const fragen = () => config.fragen.filter(f => f.typ !== "abschnitt" && f.typ !== "fragerunde");
+  // Alle Einträge in Handy-Reihenfolge, auch die in Verzweigungen
+  const flach = (l) => l.flatMap(f => [f, ...(f.pfade || []).flatMap(p => flach(p.fragen))]);
+  const fragen = () => flach(config.fragen).filter(f => f.typ !== "abschnitt" && f.typ !== "fragerunde");
   const knoten = new Map();      // id → Element (Frage oder Abschnitt)
   const zustand = {};            // Rangfolge, Punkte, Dateien
   const von = (f) => f.typ === "nps" ? 0 : (f.von || (f.bis ? 0 : 1)), bis = (f) => f.typ === "nps" ? 10 : (f.bis || 5);
@@ -260,6 +284,88 @@
     aktualisieren();
   }
 
+  // ---------- Terminfindung ----------
+  const tagName = (d) => new Date(d + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" });
+  const zeitName = (t) => t.von ? (t.bis ? `${t.von}–${t.bis}` : `ab ${t.von}`) : "ganzer Tag";
+  const terminKey = (t) => t.datum + (t.von ? " " + t.von + (t.bis ? "-" + t.bis : "") : "");
+  function dauerText(f) {
+    const m = f.dauer || 60;
+    if (m < 60) return m + " Minuten";
+    if (m % 60 === 0) return m === 60 ? "1 Stunde" : m / 60 + " Stunden";
+    return (m / 60).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " Stunden";
+  }
+
+  function terminFeld(fs, f) {
+    const z = zustand[f.id] = { k: {}, zeilen: [] };
+    const termine = f.termine || [];
+    if (termine.length) {
+      const liste = el("div", { className: "terminliste" });
+      termine.forEach((t, i) => {
+        const k = terminKey(t), name = f.id + "::t" + i, wahl = el("div", { className: "tw" });
+        [["ja", "✓", "passt"], ["vielleicht", "?", "notfalls"], ["nein", "✗", "geht nicht"]].forEach(([w, zeichen, text]) => {
+          const id = `f-${sicher(name)}-${w}`;
+          const inp = el("input", { type: "radio", name, value: w, id });
+          inp.addEventListener("change", () => (z.k[k] = w));
+          wahl.append(inp, el("label", { htmlFor: id, className: w }, [el("span", { textContent: zeichen }), el("small", { textContent: text })]));
+        });
+        liste.append(el("div", { className: "trow" }, [el("div", { className: "tname" }, [el("b", { textContent: tagName(t.datum) }), el("span", { textContent: zeitName(t) })]), wahl]));
+      });
+      fs.append(liste);
+    }
+    const frei = !termine.length || f.vorschlaege;
+    if (frei) {
+      const box = el("div", { className: "zeiten" });
+      const zeile = (w = {}) => {
+        const d = el("input", { type: "date", className: "feld", value: w.d || "" });
+        d.setAttribute("aria-label", "Datum");
+        const row = el("div", { className: "zrow" }, [d]), r = { d };
+        if (!f.ganzeTage) {
+          r.v = el("input", { type: "time", className: "feld", value: w.v || "", step: 900 });
+          r.b = el("input", { type: "time", className: "feld", value: w.b || "", step: 900 });
+          r.v.setAttribute("aria-label", "von"); r.b.setAttribute("aria-label", "bis");
+          row.append(el("div", { className: "vonbis" }, [r.v, el("span", { textContent: "bis" }), r.b]));
+        }
+        const weg = el("button", { type: "button", className: "weg", textContent: "×" });
+        weg.setAttribute("aria-label", "Entfernen");
+        weg.addEventListener("click", () => { row.remove(); z.zeilen = z.zeilen.filter(x => x !== r); });
+        row.append(weg);
+        z.zeilen.push(r); box.append(row);
+      };
+      const plus = el("button", { type: "button", className: "knopf zweit", textContent: f.ganzeTage ? "+ Tag hinzufügen" : "+ Zeitraum hinzufügen" });
+      plus.addEventListener("click", () => { zeile(); box.lastChild.querySelector("input").focus(); });
+      fs.append(el("p", { className: "hinweis", textContent: termine.length
+        ? "Passt nichts davon? Trag ein, wann du sonst kannst:"
+        : f.ganzeTage ? "Trag alle Tage ein, an denen du kannst." : `Trag alle Zeiten ein, zu denen du kannst. Gesucht: ${dauerText(f)} am Stück.` }), box, plus);
+      if (!termine.length) zeile();
+      z.neu = (liste) => { box.replaceChildren(); z.zeilen = []; liste.forEach(x => zeile(x)); };
+    } else if (termine.length) {
+      fs.append(el("p", { className: "hinweis", textContent: "✓ passt · ? geht notfalls · ✗ geht nicht" }));
+    }
+    z.setzen = (v) => {
+      for (const [k, w] of Object.entries(v.k || {})) {
+        z.k[k] = w;
+        const i = termine.findIndex(t => terminKey(t) === k);
+        const r = i >= 0 && felder(f.id + "::t" + i).find(r => r.value === w);
+        if (r) r.checked = true;
+      }
+      if (frei && v.z?.length) z.neu(v.z);
+    };
+    z.wert = () => {
+      const out = {}, zl = [];
+      let fehler = "";
+      if (Object.keys(z.k).length) out.k = { ...z.k };
+      for (const r of z.zeilen) {
+        const d = r.d.value, v = r.v?.value || "", b = r.b?.value || "";
+        if (!d && !v && !b) continue;
+        if (!d || (!f.ganzeTage && (!v || !b))) { fehler = fehler || "Bitte bei jedem Zeitraum Datum, Beginn und Ende eintragen."; continue; }
+        if (!f.ganzeTage && v >= b) { fehler = fehler || "Bei einem Zeitraum liegt das Ende vor dem Beginn."; continue; }
+        zl.push(f.ganzeTage ? { d } : { d, v, b });
+      }
+      if (zl.length) out.z = zl;
+      return { v: Object.keys(out).length ? out : undefined, fehler };
+    };
+  }
+
   function dateiFeld(fs, f) {
     const z = zustand[f.id] = { token: "", datei: null };
     const inp = el("input", { type: "file", id: "f-" + sicher(f.id) });
@@ -317,7 +423,7 @@
     document.title = config.titel + " · dicite!";
     const box = $("#fragen");
     let nr = 0;
-    for (const f of config.fragen) {
+    for (const f of flach(config.fragen)) {
       if (f.typ === "abschnitt") {
         const h = el("div", { className: "abschnitt" }, [el("h2", { textContent: f.titel })]);
         if (f.text) h.append(el("p", { textContent: f.text }));
@@ -360,6 +466,8 @@
           w.append(inp);
         }
         fs.append(w, el("div", { className: "hinweis", textContent: n > 1 ? `Bis zu ${n} Wörter oder kurze Begriffe.` : "Ein Wort oder kurzer Begriff." }));
+      } else if (f.typ === "termin") {
+        terminFeld(fs, f);
       } else if (f.typ === "datum" || f.typ === "uhrzeit") {
         const inp = el("input", { className: "feld", type: f.typ === "datum" ? "date" : "time", name: f.id });
         inp.setAttribute("aria-label", f.frage);
@@ -396,27 +504,41 @@
 
   const felder = (name) => [...document.getElementsByName(name)];
 
-  // Sprünge: wer bei einer Frage eine bestimmte Antwort wählt, überspringt Teile (gleiche Regel wie auf dem Server).
+  // Verzweigungen: Die Fragen eines Zweigs erscheinen nur bei passender Antwort,
+  // danach geht es für alle weiter – außer der Zweig beendet den Fragebogen.
+  // (Gleiche Regel wie auf dem Server.)
+  function passt(f, p, x) {
+    if (f.typ === "auswahl") return (p.antworten || []).includes(x);
+    if (f.typ === "mehrfach") return Array.isArray(x) && x.some(o => (p.antworten || []).includes(o));
+    return typeof x === "number" && (p.werte || []).includes(x);
+  }
   function sichtbar(a) {
     const vis = new Set();
-    let ziel = "", ende = false;
-    for (const f of config.fragen) {
-      if (ende) break;
-      if (ziel) { if (f.typ !== "abschnitt" || f.id !== ziel) continue; ziel = ""; }
-      vis.add(f.id);
-      const s = a[f.id];
-      if (f.typ === "auswahl" && typeof s === "string" && f.sprung && f.sprung[s]) {
-        if (f.sprung[s] === "ende") ende = true; else ziel = f.sprung[s];
+    const gehe = (l) => {
+      for (const f of l) {
+        vis.add(f.id);
+        let ende = false;
+        for (const p of f.pfade || []) if (passt(f, p, a[f.id])) { if (!gehe(p.fragen)) return false; ende = ende || p.ende; }
+        if (ende) return false;
       }
-    }
+      return true;
+    };
+    gehe(config.fragen);
     return vis;
   }
 
   function sprungeAnwenden() {
     const a = {};
-    for (const f of config.fragen) if (f.typ === "auswahl") { const r = felder(f.id).find(r => r.checked); if (r) a[f.id] = r.value; }
+    for (const f of flach(config.fragen)) {
+      if (!f.pfade?.length) continue;
+      const an = felder(f.id).filter(r => r.checked).map(r => r.value);
+      if (f.typ === "mehrfach") a[f.id] = an;
+      else if (an.length) a[f.id] = f.typ === "auswahl" ? an[0] : Number(an[0]);
+    }
     const vis = sichtbar(a);
     for (const [id, n] of knoten) n.hidden = !vis.has(id);
+    let nr = 0;   // Nummern nur für sichtbare Fragen, damit keine Lücken entstehen
+    for (const f of flach(config.fragen)) if (f.typ !== "abschnitt" && vis.has(f.id)) knoten.get(f.id).querySelector(".nr").textContent = ++nr + ".";
     return vis;
   }
 
@@ -468,6 +590,10 @@
         const z = zustand[f.id], s = z.summe(), soll = f.summe || 100;
         if (s > 0 && s !== soll && !fehler) fehler = { f, text: `Bei „${f.frage}“ bitte genau ${soll} Punkte verteilen (jetzt ${s}).` };
         if (s === soll) v = Object.fromEntries(Object.entries(z.werte).filter(([, x]) => x > 0));
+      } else if (f.typ === "termin") {
+        const t = zustand[f.id].wert();
+        if (t.fehler && !fehler) fehler = { f, text: `„${f.frage}“: ${t.fehler}` };
+        v = t.v;
       } else if (f.typ === "datei") {
         if (zustand[f.id].datei || zustand[f.id].token) v = zustand[f.id].token || "(neu)";
       } else {

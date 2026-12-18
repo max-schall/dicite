@@ -224,6 +224,22 @@
   .platzzeile .wert { font: 700 44px/1 var(--display); font-variant-numeric: tabular-nums; }
   .platzzeile.erster .rang, .platzzeile.erster .wer { color: var(--accent-ink); }
   .platzzeile.erster .fuellung { background: var(--accent); }
+  /* ---------- Terminfindung ---------- */
+  .terminfolie .inhalt { gap: 72px; }
+  .tspalte { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; }
+  .terminfolie .inhalt.zwei .tspalte:first-child { flex: 1.25; }
+  .tzeile { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 180px; gap: 24px; align-items: center; }
+  .terminfolie .inhalt.zwei .tzeile { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) 150px; }
+  .tzeile .name { font-size: 30px; font-weight: 800; line-height: 1.2; }
+  .tzeile .name { white-space: nowrap; }
+  .tzeile .name small { display: block; font-size: 24px; font-weight: 600; color: var(--ink-muted); white-space: normal; }
+  .tzeile .name .marke { margin-left: 12px; vertical-align: 4px; }
+  .tspalte { gap: 20px; }
+  .tzeile .stapel { height: 44px; }
+  .tzeile .seg.ja { background: var(--brand); }
+  .tzeile .seg.vielleicht { background: var(--accent-tint); border-left: 3px solid var(--surface); }
+  .tzeile .wert { font: 700 32px/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tmehr, .tlegende { font-size: 22px; color: var(--ink-muted); margin: 6px 0 0; }
   .frei-hinweis { display: block; font-size: 24px; color: var(--ink-muted); margin-top: 20px; }
 </style>
 </head>
@@ -266,7 +282,11 @@
   let config, stand = null, aktuell = 0, zeigeAusgeblendete = false, ersterStand = true;
   const folien = [];
   const gesehen = new Set();
-  const echteFragen = () => config.fragen.filter(f => f.typ !== "abschnitt");
+  // Alle Einträge in Handy-Reihenfolge, auch die in Verzweigungen, mit der Bedingung ihres Zweigs
+  const zweigName = (f, p) => "nur bei „" + (p.antworten?.length ? p.antworten : p.werte || []).join(" / ") + "“";
+  const ablauf = (l, bed = "") => l.flatMap(f => [{ f, bed }, ...(f.pfade || []).flatMap(p => ablauf(p.fragen, zweigName(f, p)))]);
+  const echteFragen = () => ablauf(config.fragen).map(x => x.f).filter(f => f.typ !== "abschnitt");
+  let bedingungJetzt = "";   // Zweig der Folie, die gerade gebaut wird
   const von = (f) => f.typ === "nps" ? 0 : (f.von || (f.bis ? 0 : 1)), bis = (f) => f.typ === "nps" ? 10 : (f.bis || 5);
   const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Dicite": "1" }, body: JSON.stringify(body) });
   const svgEl = (tag, attrs = {}) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
@@ -335,7 +355,7 @@
 
   function kopf(f, nr, frage, zusatz, wort = antwortenWort) {
     const k = el("div", "kopf"), t = el("div");
-    const ol = `Frage ${nr} von ${echteFragen().length}` + (zusatz ? " · " + zusatz : "");
+    const ol = `Frage ${nr} von ${echteFragen().length}` + (bedingungJetzt ? " · " + bedingungJetzt : "") + (zusatz ? " · " + zusatz : "");
     const o = el("p", "overline", ol);
     t.append(o, el("h2", null, frage));
     const a = el("div", "anzahl"), b = el("b", null, "0"), w = el("span", null, " " + wort(0));
@@ -666,6 +686,65 @@
     }));
   });
 
+  // ---------- Terminfindung ----------
+  const tagLang = (d) => new Date(d + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" });
+  function dauerKurz(f) {
+    if (f.ganzeTage) return "ganze Tage";
+    const m = f.dauer || 60;
+    return (m % 60 === 0 ? m / 60 + " Std." : m + " Min.") + " am Stück";
+  }
+
+  function terminFolie(fr, nr) {
+    const f = el("section", "folie terminfolie");
+    const setN = kopf(f, nr, fr.frage, "Terminfindung · " + dauerKurz(fr));
+    const inh = el("div", "inhalt");
+    const links = el("div", "tspalte"), rechts = el("div", "tspalte");
+    const hinweis = el("div", "hinweisfeld"); hinweis.append(motiv([48, 80, 112, 64], 2), el("p", null, "Noch keine Antworten."));
+    inh.append(links, rechts, hinweis); f.append(inh);
+    const zeile = (name, unter, teile, gesamt, wert, marke) => {
+      const z = el("div", "tzeile"), n = el("div", "name", name);
+      if (marke) n.append(el("span", "marke richtig", marke));
+      if (unter) n.append(el("small", null, unter));
+      const bar = el("div", "stapel");
+      teile.forEach(([x, cls]) => { if (!x) return; const s = el("div", "seg " + cls); s.style.flexBasis = (100 * x / Math.max(1, gesamt)) + "%"; bar.append(s); });
+      if (!teile.some(([x]) => x)) bar.className = "stapel frei";
+      z.append(n, bar, el("div", "wert", wert));
+      return z;
+    };
+    return {
+      node: f,
+      update: (st) => {
+        const d = st.fragen[fr.id], termine = d.termine || [], fenster = d.fenster || [];
+        setN(d.n);
+        hinweis.style.display = d.n ? "none" : "";
+        links.replaceChildren(); rechts.replaceChildren();
+        links.style.display = d.n && termine.length ? "" : "none";
+        rechts.style.display = d.n && fenster.length ? "" : "none";
+        inh.classList.toggle("zwei", !!(termine.length && fenster.length && d.n));
+        if (termine.length) {
+          const wertung = (t) => t.ja + t.vielleicht / 2;
+          const best = Math.max(0, ...termine.map(wertung));
+          let zeigen = termine;
+          if (termine.length > 9) { const grenze = termine.map(wertung).sort((a, b) => b - a)[8]; zeigen = termine.filter(t => wertung(t) >= grenze).slice(0, 9); }
+          links.append(el("p", "overline", "Vorgeschlagene Termine"));
+          zeigen.forEach(t => links.append(zeile(tagLang(t.datum), t.von ? t.von + (t.bis ? "–" + t.bis : "") : "ganzer Tag",
+            [[t.ja, "ja"], [t.vielleicht, "vielleicht"]], d.n, `✓ ${t.ja}` + (t.vielleicht ? ` · ? ${t.vielleicht}` : ""),
+            best > 0 && wertung(t) === best ? "bester Termin" : "")));
+          if (zeigen.length < termine.length) links.append(el("p", "tmehr", `${termine.length - zeigen.length} weitere Termine mit weniger Zusagen`));
+          links.append(el("p", "tlegende", "✓ passt · ? geht notfalls"));
+        }
+        if (fenster.length) {
+          const basis = d.vorschlagende || d.n;
+          rechts.append(el("p", "overline", termine.length ? "Weitere freie Zeiten" : fr.ganzeTage ? "Beste Tage" : "Beste Zeitfenster"));
+          fenster.forEach((w, i) => rechts.append(zeile(tagLang(w.datum),
+            fr.ganzeTage ? "" : zeitMinus(w.bis, fr.dauer || 60) === w.von ? `${w.von}–${w.bis}` : `${w.von}–${w.bis} · Beginn bis ${zeitMinus(w.bis, fr.dauer || 60)}`,
+            [[w.n, "ja"]], basis, `${w.n} von ${basis}`, i === 0 ? (fr.ganzeTage ? "bester Tag" : "beste Zeit") : "")));
+        }
+      }
+    };
+  }
+  const zeitMinus = (hhmm, min) => { const [h, m] = hhmm.split(":").map(Number), t = h * 60 + m - min; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+
   function woerterFolie(fr, nr) {
     const f = el("section", "folie woerterfolie");
     const setN = kopf(f, nr, fr.frage, "Wortwolke");
@@ -904,14 +983,15 @@
   function bauen() {
     folien.push(titelFolie());
     let nr = 0, teil = config.fragen[0]?.typ === "abschnitt" ? 0 : 1;
-    for (const fr of config.fragen) {
+    for (const { f: fr, bed } of ablauf(config.fragen)) {
+      bedingungJetzt = bed;
       if (fr.typ === "abschnitt") { folien.push(abschnittFolie(fr, ++teil)); continue; }
       nr++;
       const bauer = {
         skala: skalaFolie, auswahl: auswahlFolie, mehrfach: (x, n) => auswahlFolie(x, n, true),
         matrix: (x, n) => x.darstellung === "zielscheibe" ? zielscheibeFolie(x, n) : matrixFolie(x, n),
         nps: npsFolie, rangfolge: rangfolgeFolie, punkte: punkteFolie, datum: zeitFolie, uhrzeit: zeitFolie,
-        woerter: woerterFolie, datei: dateiFolie, fragerunde: rundeFolie
+        woerter: woerterFolie, datei: dateiFolie, fragerunde: rundeFolie, termin: terminFolie
       }[fr.typ] || textFolie;
       folien.push(bauer(fr, nr));
     }

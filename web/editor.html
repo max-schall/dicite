@@ -47,7 +47,6 @@
   .check input { width: 20px; height: 20px; accent-color: var(--brand); }
   .option .richtig { flex: none; display: flex; gap: 6px; align-items: center; font-size: 14px; font-weight: 700; color: var(--accent-ink); cursor: pointer; }
   .option .richtig input { width: 18px; height: 18px; accent-color: var(--accent); }
-  .option select.sprung { flex: none; width: 190px; min-height: 40px; padding: var(--space-1) var(--space-2); font-size: 14px; }
   .reihe.extras { margin-top: var(--space-4); gap: var(--space-6); }
   .reihe.extras .check { margin-top: 0; }
   .reihe.extras label.zahl { display: flex; gap: var(--space-2); align-items: center; font-weight: 700; font-size: 14px; }
@@ -60,6 +59,62 @@
   .vorschau .pillen.kreuz span::before { content: ""; display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line-strong); border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
   .vorschau .pillen.rund span { border-radius: var(--radius-pill); min-width: 40px; text-align: center; }
   .vorschau p { margin: 0; color: var(--ink-muted); font-size: 14px; }
+
+  /* ---------- Ablauf mit Verzweigungen ---------- */
+  .fluss { display: flex; flex-direction: column; align-items: stretch; }
+  .fluss > .karte + .karte { margin-top: 28px; }
+  .fluss > * + * { position: relative; margin-top: 28px; }
+  .fluss > * + *::before { content: ""; position: absolute; top: -28px; left: 50%; width: 2px; height: 28px; margin-left: -1px; background: var(--line-strong); }
+  #fragen > .fluss > .gabelung { width: min(1280px, calc(100vw / var(--zoom, 1) - 64px)); align-self: center; }
+  .gabelung { display: flex; flex-direction: column; align-items: center; }
+  .gabel-kopf { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border-radius: var(--radius-pill); background: var(--accent-tint); font-weight: 700; font-size: 14px; max-width: 100%; }
+  .gabel-titel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gabel-kopf .knopf { flex: none; }
+  .spuren { display: flex; align-items: stretch; align-self: stretch; max-width: 100%; overflow-x: auto; padding: 0 0 var(--space-2); }
+  .spur-rahmen { flex: 1 0 380px; max-width: 920px; position: relative; padding: 28px var(--space-2); display: flex; }
+  /* Gabel oben und Zusammenführung unten wie in einem Organigramm */
+  .spur-rahmen::before, .spur-rahmen::after { content: ""; position: absolute; left: 0; right: 0; border-color: var(--line-strong); border-style: solid; border-width: 0; height: 28px; }
+  .spur-rahmen::before { top: 0; border-top-width: 2px; background: linear-gradient(var(--line-strong), var(--line-strong)) 50% 0 / 2px 100% no-repeat; }
+  .spur-rahmen::after { bottom: 0; border-bottom-width: 2px; background: linear-gradient(var(--line-strong), var(--line-strong)) 50% 0 / 2px 100% no-repeat; }
+  .spur-rahmen:first-child::before, .spur-rahmen:first-child::after { left: 50%; }
+  .spur-rahmen:last-child::before, .spur-rahmen:last-child::after { right: 50%; }
+  .spur-rahmen:first-child:last-child::before, .spur-rahmen:first-child:last-child::after { border-width: 0; left: calc(50% - 1px); right: calc(50% - 1px); }
+  .spur-rahmen.endet::after { background: none; }
+  .spur-rahmen.endet:first-child::after, .spur-rahmen.endet:last-child::after { border-bottom-width: 0; }
+  .spur { flex: 1; min-width: 0; display: flex; flex-direction: column; border: 2px dashed var(--line-strong); border-radius: var(--radius-lg); padding: var(--space-4); background: var(--surface-sunken); }
+  .spur.endet { border-style: solid; }
+  .spur-kopf { margin-bottom: var(--space-4); }
+  .spur-titel { font-size: 14px; margin-bottom: var(--space-2); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { min-width: 40px; min-height: 36px; padding: 4px 12px; border: 2px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--ink); font: 700 14px/1.2 var(--sans); cursor: pointer; }
+  .chip.an { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  .chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .spur-knoepfe { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); flex-wrap: wrap; }
+  .spur-knoepfe .check { margin-top: 0; font-size: 14px; font-weight: 700; }
+  .hinweis.warnung { color: var(--danger); font-weight: 700; }
+  .spur-inhalt { flex: 1; }
+  .spur-inhalt > .hinweis { text-align: center; padding: var(--space-4) 0; margin: 0; }
+  .spur .karte { padding: var(--space-4); }
+  .spur .vier { grid-template-columns: 1fr 1fr; }
+  .spur .frage .oben { flex-wrap: wrap; }
+  .spur .frage .oben select { min-width: 160px; }
+  select.spur-neu { margin-top: var(--space-4); min-height: 40px; padding: var(--space-1) var(--space-3); font-size: 14px; font-weight: 700; border-style: dashed; }
+  .spur-fuss { margin-top: var(--space-3); text-align: center; font-size: 13px; font-weight: 700; color: var(--ink-muted); }
+  .spur.endet .spur-fuss { color: var(--danger); }
+  .zusammen { padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--brand-tint); color: var(--brand); font-size: 14px; font-weight: 700; text-align: center; max-width: 100%; }
+  .zusammen.ende { background: var(--surface-sunken); color: var(--danger); }
+
+  /* Terminfindung */
+  .termin-ed input[type=date], .termin-ed input[type=time] { min-height: 40px; padding: var(--space-1) var(--space-2); border: 2px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-raised); font: 400 15px var(--sans); color: var(--ink); }
+  .termin-ed > .gruppe select { width: auto; min-width: 220px; }
+  .termine { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+  .termin { display: grid; grid-template-columns: 28px minmax(150px, 1fr) 110px 110px auto; gap: var(--space-2); align-items: center; }
+  .termin.tage { grid-template-columns: 28px minmax(150px, 1fr) auto; }
+  .termin .griff { text-align: center; color: var(--ink-muted); font-weight: 700; }
+  .serie { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-sunken); font-size: 14px; }
+  .serie .check { margin-top: 0; }
+  .serie input[type=time] { width: 104px; }
+  .serie .zeitpaar { display: inline-flex; gap: var(--space-2); align-items: center; }
 
   .hinzu { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
   .hinweis { color: var(--ink-muted); font-size: 14px; line-height: 20px; margin: var(--space-2) 0 0; }
@@ -133,13 +188,17 @@
     nps: "Weiterempfehlung (0–10)",
     text: "Freitext",
     woerter: "Wortwolke",
-    datum: "Datum",
-    uhrzeit: "Uhrzeit",
+    termin: "Terminfindung",
     datei: "Datei hochladen",
     fragerunde: "Fragerunde (Fragen stellen und abstimmen)",
     abschnitt: "Zwischenüberschrift"
   };
   const MIT_OPTIONEN = ["auswahl", "mehrfach", "rangfolge", "punkte"];
+  const VERZWEIGBAR = ["auswahl", "mehrfach", "skala", "nps"];
+  const ALTE_TYPEN = { datum: "Datum (alt)", uhrzeit: "Uhrzeit (alt)" };
+  // Alle Einträge, auch die in Zweigen
+  const flach = (l) => l.flatMap(f => [f, ...(f.pfade || []).flatMap(p => flach(p.fragen))]);
+  const zweigFragen = (f) => (f.pfade || []).reduce((n, p) => n + flach(p.fragen).length, 0);
   const neueId = (vorn) => vorn + Math.random().toString(36).slice(2, 8);
   const quiz = () => $("#art").value === "quiz";
   const VORLAGEN = {
@@ -156,12 +215,13 @@
   const merken = () => { geaendert = true; $("#meldung").textContent = ""; };
 
   function neueFrage(typ) {
-    const f = { typ, frage: "" };
+    const f = { typ, frage: "", id: neueId("f") };
     if (typ === "skala" || typ === "matrix") Object.assign(f, { von: 1, bis: 5, links: "", rechts: "" });
     if (typ === "matrix") f.zeilen = ["", ""];
     if (MIT_OPTIONEN.includes(typ)) f.optionen = ["", ""];
     if (typ === "woerter") f.anzahl = 3;
     if (typ === "punkte") f.summe = 100;
+    if (typ === "termin") Object.assign(f, { dauer: 60, termine: [] });
     if (typ === "abschnitt") Object.assign(f, { titel: "", text: "", id: neueId("s") });
     return f;
   }
@@ -218,6 +278,9 @@
         box.append(el("p", { textContent: {
           nps: "Zahlen 0 bis 10 (0 = unwahrscheinlich, 10 = sehr wahrscheinlich). Auf der Folie: Net Promoter Score.",
           woerter: `Bis zu ${f.anzahl || 3} kurze Wörter. Auf der Folie: Wortwolke, ab 5 Antworten.`,
+          termin: (f.termine || []).length
+            ? `${f.termine.length} vorgegebene Termine, jeweils mit ✓ passt / ? notfalls / ✗ geht nicht.${f.vorschlaege ? " Dazu können alle eigene Zeiten eintragen." : ""} Auf der Folie: der beste Termin.`
+            : `Alle tragen ein, wann sie können. Auf der Folie: die ${f.ganzeTage ? "Tage" : "Zeitfenster"}, an denen die meisten ${f.ganzeTage ? "" : "am Stück "}Zeit haben.`,
           datum: "Datumsauswahl. Auf der Folie: die häufigsten Tage.",
           uhrzeit: "Uhrzeitauswahl. Auf der Folie: die häufigsten Uhrzeiten.",
           datei: "Datei bis 10 MB (z. B. ein Foto). Auf der Folie erscheinen Bilder ab 5 Antworten, andere Dateien zum Herunterladen.",
@@ -237,7 +300,7 @@
     const mindestens = schluessel === "zeilen" ? 1 : 2;
     const umbenennen = (alt, neu) => {
       if (f.richtig) f.richtig = f.richtig.map(x => x === alt ? neu : x);
-      if (f.sprung && alt in f.sprung) { f.sprung[neu] = f.sprung[alt]; delete f.sprung[alt]; }
+      for (const p of f.pfade || []) if (p.antworten) p.antworten = p.antworten.map(x => x === alt ? neu : x);
     };
     const zeichne = () => {
       liste.replaceChildren();
@@ -275,17 +338,8 @@
     wrap.append(el("label", { className: "feld", textContent: "Antworten" }), liste, el("div", { className: "reihe" }, [plus, vorlage]));
     if (f.typ === "auswahl" || f.typ === "mehrfach")
       wrap.append(el("p", { className: "hinweis", textContent: "Reihenfolge zählt: Die erste Antwort sollte die stärkste Zustimmung sein, dann wird sie in der Zusammenfassung am dunkelsten dargestellt." }));
-    if (f.typ === "auswahl" && spruengeMoeglich(f))
-      wrap.append(el("p", { className: "hinweis", textContent: "„Danach“: Wer diese Antwort wählt, springt zu einer späteren Zwischenüberschrift oder ist fertig. Die Fragen dazwischen sieht die Person nicht." }));
     return wrap;
   }
-
-  // Spätere Zwischenüberschriften, zu denen eine Frage springen kann
-  function sprungZiele(f) {
-    const i = fragen.indexOf(f);
-    return fragen.slice(i + 1).filter(x => x.typ === "abschnitt");
-  }
-  const spruengeMoeglich = (f) => true;
 
   function optionExtras(f) {
     return (o, i) => {
@@ -300,31 +354,20 @@
         });
         out.push(el("label", { className: "richtig", title: "richtige Antwort" }, [c, "richtig"]));
       }
-      if (f.typ === "auswahl") {
-        const sel = el("select", { className: "sprung" });
-        sel.setAttribute("aria-label", `Danach bei Antwort ${i + 1}`);
-        sel.append(el("option", { value: "", textContent: "Danach: weiter" }));
-        for (const z of sprungZiele(f)) sel.append(el("option", { value: z.id, textContent: "Danach: zu „" + (z.titel || "Zwischenüberschrift") + "“" }));
-        sel.append(el("option", { value: "ende", textContent: "Danach: fertig" }));
-        sel.value = (f.sprung || {})[f.optionen[i]] || "";
-        sel.addEventListener("change", () => {
-          f.sprung = f.sprung || {};
-          if (sel.value) f.sprung[f.optionen[i]] = sel.value; else delete f.sprung[f.optionen[i]];
-          merken();
-        });
-        out.push(sel);
-      }
       return out;
     };
   }
 
-  // Sprünge zu gelöschten oder davor liegenden Zwischenüberschriften entfernen
-  function spruengeAufraeumen() {
-    fragen.forEach((f) => {
-      if (!f.sprung) return;
-      const ziele = new Set(sprungZiele(f).map(z => z.id));
-      for (const [o, z] of Object.entries(f.sprung)) if ((z !== "ende" && !ziele.has(z)) || !f.optionen?.includes(o)) delete f.sprung[o];
-    });
+  // Zweig-Bedingungen an geänderte Antworten oder Skalen anpassen
+  function zweigeAufraeumen() {
+    for (const f of flach(fragen)) {
+      if (!f.pfade?.length) continue;
+      const werte = antwortWerte(f).map(w => w.key);
+      for (const p of f.pfade) {
+        if (f.typ === "auswahl" || f.typ === "mehrfach") { p.antworten = (p.antworten || []).filter(o => werte.includes(o)); delete p.werte; }
+        else { p.werte = (p.werte || []).filter(x => werte.includes(x)); delete p.antworten; }
+      }
+    }
   }
 
   function extrasZeile(f, v) {
@@ -352,64 +395,269 @@
     return r;
   }
 
+  // Antworten, nach denen sich eine Frage verzweigen kann
+  function antwortWerte(f) {
+    if (f.typ === "auswahl" || f.typ === "mehrfach") return (f.optionen || []).filter(o => o.trim()).map(o => ({ key: o, label: o }));
+    const lo = f.typ === "nps" ? 0 : Number(f.von) || 0, hi = f.typ === "nps" ? 10 : Number(f.bis) || 0, out = [];
+    if (hi > lo && hi - lo <= 10) for (let v = lo; v <= hi; v++) out.push({ key: v, label: String(v) });
+    return out;
+  }
+  const schluesselVon = (f) => f.typ === "auswahl" || f.typ === "mehrfach" ? "antworten" : "werte";
+
+  let nrZaehler = 0;
   function render() {
-    spruengeAufraeumen();
+    zweigeAufraeumen();
     const box = $("#fragen");
     box.replaceChildren();
-    let nr = 0;
-    fragen.forEach((f, i) => {
-      const k = el("section", { className: "karte frage" + (f.typ === "abschnitt" ? " abschnitt" : "") });
-      const typSel = el("select");
-      typSel.setAttribute("aria-label", "Art der Frage");
-      for (const [t, name] of Object.entries(TYPEN)) typSel.append(el("option", { value: t, textContent: name }));
-      typSel.value = f.typ;
-      typSel.addEventListener("change", () => {
-        const alt = f, neu = neueFrage(typSel.value);
-        if (alt.typ !== "abschnitt" && neu.typ !== "abschnitt") neu.id = alt.id;
-        neu.frage = alt.frage || alt.titel || "";
-        neu.pflicht = alt.pflicht;
-        if (neu.optionen && alt.optionen) neu.optionen = alt.optionen;
-        if (neu.zeilen && alt.zeilen) neu.zeilen = alt.zeilen;
-        if (neu.von != null && alt.von != null) Object.assign(neu, { von: alt.von, bis: alt.bis, links: alt.links, rechts: alt.rechts, umgekehrt: alt.umgekehrt });
-        if (neu.typ === "abschnitt") neu.titel = neu.frage;
-        fragen[i] = neu; merken(); render();
-      });
-      const hoch = el("button", { className: "knopf zweit klein", type: "button", textContent: "↑", title: "nach oben", disabled: i === 0 });
-      hoch.addEventListener("click", () => { [fragen[i - 1], fragen[i]] = [fragen[i], fragen[i - 1]]; merken(); render(); });
-      const runter = el("button", { className: "knopf zweit klein", type: "button", textContent: "↓", title: "nach unten", disabled: i === fragen.length - 1 });
-      runter.addEventListener("click", () => { [fragen[i + 1], fragen[i]] = [fragen[i], fragen[i + 1]]; merken(); render(); });
-      const weg = el("button", { className: "knopf zweit klein", type: "button", textContent: "Entfernen" });
-      weg.addEventListener("click", () => { fragen.splice(i, 1); merken(); render(); });
-      const nummer = f.typ === "abschnitt" ? "§" : String(++nr);
-      k.append(el("div", { className: "oben" }, [el("span", { className: "nr", textContent: nummer }), typSel, hoch, runter, weg]));
-
-      if (f.typ === "abschnitt") {
-        k.append(feld("Überschrift", eingabe(f, "titel", { maxLength: 120, placeholder: "z. B. Methoden und Medien" })),
-          feld("Text darunter", eingabe(f, "text", { mehrzeilig: true, maxLength: 1500, placeholder: "optional" }), "(optional, nur auf dem Handy)"));
-        box.append(k);
-        return;
-      }
-      const v = vorschau(f);
-      k.append(feld("Frage", eingabe(f, "frage", { maxLength: 300, placeholder: "z. B. Wie verständlich waren die Erklärungen?" })));
-      if (f.typ === "skala" || f.typ === "matrix") {
-        if (f.typ === "matrix") k.append(optionenEditor(f, v.zeichnen, "zeilen", "Aussage"));
-        const g = el("div", { className: "vier gruppe" });
-        const z = (s, label) => { const n = eingabe(f, s, { type: "number", min: 0, max: 10 }, v.zeichnen); return feld(label, n); };
-        g.append(z("von", "Von"), z("bis", "Bis"),
-          feld("Bedeutet am Anfang", eingabe(f, "links", { maxLength: 40, placeholder: "z. B. gar nicht" }, v.zeichnen)),
-          feld("Bedeutet am Ende", eingabe(f, "rechts", { maxLength: 40, placeholder: "z. B. sehr" }, v.zeichnen)));
-        g.querySelectorAll(".gruppe").forEach(x => x.style.marginBottom = "0");
-        const um = el("input", { type: "checkbox", checked: !!f.umgekehrt });
-        um.addEventListener("change", () => { f.umgekehrt = um.checked; merken(); });
-        k.append(g, el("label", { className: "check" }, [um, "Kleinere Zahl ist besser (z. B. Noten 1–6)"]));
-      } else if (MIT_OPTIONEN.includes(f.typ)) {
-        k.append(optionenEditor(f, v.zeichnen, "optionen", "Antwort", optionExtras(f)));
-      }
-      k.append(extrasZeile(f, v), v.box);
-      box.append(k);
-    });
+    nrZaehler = 0;
+    liste(fragen, box, 0);
     if (!fragen.length) box.append(el("p", { className: "hinweis", textContent: "Noch keine Fragen. Unten eine Antwortart wählen." }));
   }
+
+  // Eine Fragenliste (Hauptweg oder Zweig) als senkrechter Fluss
+  function liste(l, box, tiefe) {
+    const fluss = el("div", { className: "fluss" });
+    l.forEach((f, i) => {
+      fluss.append(karte(f, l, i, tiefe));
+      if (f.pfade?.length) fluss.append(gabelung(f, tiefe));
+    });
+    box.append(fluss);
+  }
+
+  function karte(f, l, i, tiefe) {
+    const k = el("section", { className: "karte frage" + (f.typ === "abschnitt" ? " abschnitt" : "") });
+    k.dataset.fid = f.id || "";
+    const typSel = el("select");
+    typSel.setAttribute("aria-label", "Art der Frage");
+    for (const [t, name] of Object.entries({ ...TYPEN, ...(ALTE_TYPEN[f.typ] ? { [f.typ]: ALTE_TYPEN[f.typ] } : {}) })) typSel.append(el("option", { value: t, textContent: name }));
+    typSel.value = f.typ;
+    typSel.addEventListener("change", () => {
+      const alt = f, neu = neueFrage(typSel.value), n = zweigFragen(alt);
+      if (n && !VERZWEIGBAR.includes(neu.typ) && !confirm(`Diese Frageart kann sich nicht verzweigen. Die Zweige mit ${n} ${n === 1 ? "Frage" : "Fragen"} werden gelöscht.`)) { typSel.value = alt.typ; return; }
+      if (alt.typ !== "abschnitt" && neu.typ !== "abschnitt") neu.id = alt.id;
+      neu.frage = alt.frage || alt.titel || "";
+      neu.pflicht = alt.pflicht;
+      if (neu.optionen && alt.optionen) neu.optionen = alt.optionen;
+      if (neu.zeilen && alt.zeilen) neu.zeilen = alt.zeilen;
+      if (neu.von != null && alt.von != null) Object.assign(neu, { von: alt.von, bis: alt.bis, links: alt.links, rechts: alt.rechts, umgekehrt: alt.umgekehrt });
+      if (neu.typ === "abschnitt") neu.titel = neu.frage;
+      if (VERZWEIGBAR.includes(neu.typ) && alt.pfade?.length) neu.pfade = alt.pfade.map(p => ({ ...p, antworten: [], werte: [] }));
+      l[i] = neu; merken(); render();
+    });
+    const hoch = el("button", { className: "knopf zweit klein", type: "button", textContent: "↑", title: "nach oben", disabled: i === 0 });
+    hoch.addEventListener("click", () => { [l[i - 1], l[i]] = [l[i], l[i - 1]]; merken(); render(); });
+    const runter = el("button", { className: "knopf zweit klein", type: "button", textContent: "↓", title: "nach unten", disabled: i === l.length - 1 });
+    runter.addEventListener("click", () => { [l[i + 1], l[i]] = [l[i], l[i + 1]]; merken(); render(); });
+    const weg = el("button", { className: "knopf zweit klein", type: "button", textContent: "Entfernen" });
+    weg.addEventListener("click", () => {
+      const n = zweigFragen(f);
+      if (n && !confirm(`Diese Frage mit ihren Zweigen (${n} ${n === 1 ? "Frage" : "Fragen"}) entfernen?`)) return;
+      l.splice(i, 1); merken(); render();
+    });
+    const knoepfe = [hoch, runter, weg];
+    if (VERZWEIGBAR.includes(f.typ) && !f.pfade?.length) {
+      const zweig = el("button", { className: "knopf zweit klein", type: "button", textContent: "⑂ Verzweigen", title: "Je nach Antwort unterschiedliche Fragen stellen" });
+      zweig.addEventListener("click", () => {
+        const w = antwortWerte(f);
+        f.pfade = f.typ === "auswahl" || f.typ === "mehrfach"
+          ? [{ antworten: w[0] ? [w[0].key] : [], fragen: [] }, { antworten: w[1] ? [w[1].key] : [], fragen: [] }]
+          : [{ werte: w.slice(0, Math.ceil(w.length / 2)).map(x => x.key), fragen: [] }, { werte: w.slice(Math.ceil(w.length / 2)).map(x => x.key), fragen: [] }];
+        merken(); render();
+      });
+      knoepfe.unshift(zweig);
+    }
+    const nummer = f.typ === "abschnitt" ? "§" : String(++nrZaehler);
+    k.append(el("div", { className: "oben" }, [el("span", { className: "nr", textContent: nummer }), typSel, ...knoepfe]));
+
+    if (f.typ === "abschnitt") {
+      k.append(feld("Überschrift", eingabe(f, "titel", { maxLength: 120, placeholder: "z. B. Methoden und Medien" })),
+        feld("Text darunter", eingabe(f, "text", { mehrzeilig: true, maxLength: 1500, placeholder: "optional" }), "(optional, nur auf dem Handy)"));
+      return k;
+    }
+    const v = vorschau(f);
+    k.append(feld("Frage", eingabe(f, "frage", { maxLength: 300, placeholder: "z. B. Wie verständlich waren die Erklärungen?" }, () => { const t = document.getElementById("gabel-" + f.id); if (t) t.textContent = gabelTitel(f); })));
+    if (f.typ === "skala" || f.typ === "matrix") {
+      if (f.typ === "matrix") k.append(optionenEditor(f, v.zeichnen, "zeilen", "Aussage"));
+      const g = el("div", { className: "vier gruppe" });
+      const z = (s, label) => feld(label, eingabe(f, s, { type: "number", min: 0, max: 10 }, () => { v.zeichnen(); zweigeNeu(f); }));
+      g.append(z("von", "Von"), z("bis", "Bis"),
+        feld("Bedeutet am Anfang", eingabe(f, "links", { maxLength: 40, placeholder: "z. B. gar nicht" }, v.zeichnen)),
+        feld("Bedeutet am Ende", eingabe(f, "rechts", { maxLength: 40, placeholder: "z. B. sehr" }, v.zeichnen)));
+      g.querySelectorAll(".gruppe").forEach(x => x.style.marginBottom = "0");
+      const um = el("input", { type: "checkbox", checked: !!f.umgekehrt });
+      um.addEventListener("change", () => { f.umgekehrt = um.checked; merken(); });
+      k.append(g, el("label", { className: "check" }, [um, "Kleinere Zahl ist besser (z. B. Noten 1–6)"]));
+    } else if (MIT_OPTIONEN.includes(f.typ)) {
+      // neue, umbenannte oder gelöschte Antworten ändern die Knöpfe der Zweige
+      k.append(optionenEditor(f, () => { v.zeichnen(); zweigeNeu(f); }, "optionen", "Antwort", optionExtras(f)));
+    } else if (f.typ === "termin") {
+      k.append(terminEditor(f, v));
+    }
+    k.append(extrasZeile(f, v), v.box);
+    return k;
+  }
+
+  const gabelTitel = (f) => "Verzweigung nach „" + (f.frage || "…") + "“";
+  const BUCHSTABEN = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+  // Verzweigung: Spuren nebeneinander, oben die Gabel, unten die Zusammenführung
+  const gabelFrisch = new WeakMap();   // Frage → Knöpfe der Zweige neu zeichnen (nach Änderung der Antworten)
+  const zweigeNeu = (f) => gabelFrisch.get(f)?.();
+  function gabelung(f, tiefe) {
+    const g = el("div", { className: "gabelung" });
+    const key = schluesselVon(f);
+    const plus = el("button", { className: "knopf zweit klein", type: "button", textContent: "+ Zweig" });
+    plus.addEventListener("click", () => { f.pfade.push({ [key]: [], fragen: [] }); merken(); render(); });
+    const titel = el("span", { className: "gabel-titel", id: "gabel-" + f.id, textContent: gabelTitel(f) });
+    const spuren = el("div", { className: "spuren" }), zusammen = el("div", { className: "zusammen" });
+    const teile = f.pfade.map((p, j) => spur(f, p, j, key, tiefe));
+    teile.forEach((t, j) => spuren.append(el("div", { className: "spur-rahmen" + (f.pfade[j].ende ? " endet" : "") }, [t.node])));
+    const frisch = () => {
+      zweigeAufraeumen();
+      const werte = antwortWerte(f);
+      teile.forEach(t => t.chips(werte));
+      const ohne = werte.filter(w => !f.pfade.some(p => (p[key] || []).includes(w.key)));
+      const alleEnden = f.pfade.every(p => p.ende) && !ohne.length;
+      zusammen.className = "zusammen" + (alleEnden ? " ende" : "");
+      zusammen.textContent = alleEnden ? "Alle Wege enden hier."
+        : (ohne.length ? `Bei ${ohne.map(w => "„" + w.label + "“").join(", ")} ohne Zweig direkt hierher. ` : "") + "Hier laufen die Wege wieder zusammen.";
+    };
+    frisch();
+    gabelFrisch.set(f, frisch);
+    g.append(el("div", { className: "gabel-kopf" }, [titel, plus]), spuren, zusammen);
+    return g;
+  }
+
+  function spur(f, p, j, key, tiefe) {
+    const s = el("div", { className: "spur" + (p.ende ? " endet" : "") });
+    const chips = el("div", { className: "chips" }), warnung = el("p", { className: "hinweis warnung", textContent: "Noch keine Antwort gewählt – oben antippen." });
+    const zeichneChips = (werte) => {
+      chips.replaceChildren();
+      werte.forEach(w => {
+        const an = (p[key] || []).includes(w.key);
+        const c = el("button", { type: "button", className: "chip" + (an ? " an" : ""), textContent: w.label });
+        c.setAttribute("aria-pressed", String(an));
+        c.title = an ? "Antwort aus diesem Zweig nehmen" : "Antwort diesem Zweig zuordnen";
+        c.addEventListener("click", () => {
+          // eine Antwort gehört immer nur zu einem Zweig
+          for (const q of f.pfade) q[key] = (q[key] || []).filter(x => x !== w.key);
+          if (!an) p[key].push(w.key);
+          merken(); zweigeNeu(f);
+        });
+        chips.append(c);
+      });
+      if (!werte.length) chips.append(el("span", { className: "hinweis", textContent: "Zuerst Antworten eintragen." }));
+      warnung.hidden = !!(p[key] || []).length;
+    };
+    const ende = el("input", { type: "checkbox", checked: !!p.ende });
+    ende.addEventListener("change", () => { p.ende = ende.checked; merken(); render(); });
+    const weg = el("button", { className: "knopf zweit klein", type: "button", textContent: "Zweig entfernen" });
+    weg.addEventListener("click", () => {
+      const n = flach(p.fragen).length;
+      if (n && !confirm(`Diesen Zweig mit ${n} ${n === 1 ? "Frage" : "Fragen"} entfernen?`)) return;
+      f.pfade.splice(j, 1); merken(); render();
+    });
+    const kopf = el("div", { className: "spur-kopf" }, [
+      el("div", { className: "spur-titel" }, [el("b", { textContent: "Zweig " + BUCHSTABEN[j % 26] }), " bei:"]), chips, warnung,
+      el("div", { className: "spur-knoepfe" }, [el("label", { className: "check" }, [ende, "Danach fertig"]), weg])]);
+    const inhalt = el("div", { className: "spur-inhalt" });
+    if (p.fragen.length) liste(p.fragen, inhalt, tiefe + 1);
+    else inhalt.append(el("p", { className: "hinweis", textContent: "Noch keine Fragen in diesem Zweig." }));
+    const neu = el("select", { className: "spur-neu" });
+    neu.setAttribute("aria-label", "Frage in Zweig " + BUCHSTABEN[j % 26] + " hinzufügen");
+    neu.append(el("option", { value: "", textContent: "+ Frage in Zweig " + BUCHSTABEN[j % 26] + " …" }));
+    for (const [t, name] of Object.entries(TYPEN)) neu.append(el("option", { value: t, textContent: name }));
+    neu.addEventListener("change", () => {
+      if (!neu.value) return;
+      p.fragen.push(neueFrage(neu.value)); merken(); render();
+      const k = document.querySelector(`[data-fid="${p.fragen[p.fragen.length - 1].id}"]`);
+      k?.scrollIntoView({ behavior: "smooth", block: "center" });
+      k?.querySelector("input[type=text]")?.focus({ preventScroll: true });
+    });
+    s.append(kopf, inhalt, neu, el("div", { className: "spur-fuss", textContent: p.ende ? "■ Hier ist der Fragebogen fertig" : "↓ weiter auf dem gemeinsamen Weg" }));
+    return { node: s, chips: zeichneChips };
+  }
+
+  // ---------- Terminfindung ----------
+  function terminEditor(f, v) {
+    const box = el("div", { className: "termin-ed" });
+    f.termine = f.termine || [];
+    const dauer = el("select");
+    dauer.setAttribute("aria-label", "Gesuchte Dauer");
+    [["tage", "ganze Tage"], [15, "15 Minuten"], [30, "30 Minuten"], [45, "45 Minuten"], [60, "1 Stunde"], [90, "1½ Stunden"], [120, "2 Stunden"], [180, "3 Stunden"], [240, "4 Stunden"]]
+      .forEach(([w, t]) => dauer.append(el("option", { value: String(w), textContent: t })));
+    if (!f.ganzeTage && ![15, 30, 45, 60, 90, 120, 180, 240].includes(f.dauer || 60)) dauer.append(el("option", { value: String(f.dauer), textContent: f.dauer + " Minuten" }));
+    dauer.value = f.ganzeTage ? "tage" : String(f.dauer || 60);
+    dauer.addEventListener("change", () => {
+      f.ganzeTage = dauer.value === "tage";
+      f.dauer = f.ganzeTage ? 0 : Number(dauer.value);
+      merken(); render();
+    });
+    box.append(el("div", { className: "gruppe" }, [el("label", { className: "feld", textContent: "Gesucht wird" }), dauer]));
+
+    const liste = el("div", { className: "termine" });
+    const zeichne = () => {
+      liste.replaceChildren();
+      f.termine.forEach((t, i) => {
+        const d = el("input", { type: "date", value: t.datum || "" });
+        d.setAttribute("aria-label", `Termin ${i + 1}: Datum`);
+        d.addEventListener("input", () => { t.datum = d.value; merken(); v.zeichnen(); });
+        const zeile = [el("span", { className: "griff", textContent: i + 1 }), d];
+        if (!f.ganzeTage) {
+          for (const [s, name] of [["von", "Beginn"], ["bis", "Ende"]]) {
+            const n = el("input", { type: "time", value: t[s] || "", step: 900 });
+            n.setAttribute("aria-label", `Termin ${i + 1}: ${name}`);
+            n.addEventListener("input", () => { t[s] = n.value; merken(); });
+            zeile.push(n);
+          }
+        }
+        const weg = el("button", { className: "knopf zweit klein", type: "button", textContent: "Entfernen" });
+        weg.addEventListener("click", () => { f.termine.splice(i, 1); merken(); render(); });
+        zeile.push(weg);
+        liste.append(el("div", { className: "termin" + (f.ganzeTage ? " tage" : "") }, zeile));
+      });
+    };
+    zeichne();
+    const plus = el("button", { className: "knopf zweit klein", type: "button", textContent: "+ Termin" });
+    plus.addEventListener("click", () => {
+      const letzter = f.termine[f.termine.length - 1];
+      f.termine.push(letzter ? { ...letzter, datum: naechsterTag(letzter.datum) } : { datum: "", von: "", bis: "" });
+      merken(); render();
+    });
+    // Mehrere Termine auf einmal: Zeitraum, nur Werktage, gleiche Uhrzeit
+    const ab = el("input", { type: "date" }), bisD = el("input", { type: "date" }), werktage = el("input", { type: "checkbox", checked: true });
+    ab.setAttribute("aria-label", "erster Tag"); bisD.setAttribute("aria-label", "letzter Tag");
+    const uv = el("input", { type: "time", step: 900 }), ub = el("input", { type: "time", step: 900 });
+    uv.setAttribute("aria-label", "Beginn"); ub.setAttribute("aria-label", "Ende");
+    const serie = el("button", { className: "knopf zweit klein", type: "button", textContent: "Hinzufügen" });
+    serie.addEventListener("click", () => {
+      if (!ab.value || !bisD.value || bisD.value < ab.value) { meldung("Bitte ersten und letzten Tag wählen.", true); return; }
+      let d = ab.value, n = 0;
+      while (d <= bisD.value && n < 60) {
+        const wt = new Date(d + "T12:00").getDay();
+        if (!werktage.checked || (wt !== 0 && wt !== 6)) {
+          const t = f.ganzeTage ? { datum: d } : { datum: d, von: uv.value, bis: ub.value };
+          if (!f.termine.some(x => x.datum === t.datum && (x.von || "") === (t.von || "") && (x.bis || "") === (t.bis || ""))) { f.termine.push(t); n++; }
+        }
+        d = naechsterTag(d);
+      }
+      merken(); render();
+    });
+    const serienZeile = el("div", { className: "serie" }, [el("span", { textContent: "Mehrere auf einmal:" }), ab, el("span", { textContent: "bis" }), bisD,
+      el("label", { className: "check" }, [werktage, "nur Mo–Fr"])]);
+    if (!f.ganzeTage) serienZeile.append(el("span", { className: "zeitpaar" }, [el("span", { textContent: "jeweils" }), uv, el("span", { textContent: "–" }), ub]));
+    serienZeile.append(serie);
+    box.append(el("label", { className: "feld", textContent: "Vorgegebene Termine (optional)" }), liste, el("div", { className: "reihe" }, [plus]), serienZeile);
+    if (f.termine.length) {
+      const vs = el("input", { type: "checkbox", checked: !!f.vorschlaege });
+      vs.addEventListener("change", () => { f.vorschlaege = vs.checked; merken(); v.zeichnen(); });
+      box.append(el("label", { className: "check" }, [vs, "Teilnehmende dürfen zusätzlich eigene Zeiten eintragen"]));
+    } else {
+      box.append(el("p", { className: "hinweis", textContent: "Ohne vorgegebene Termine tragen alle ein, wann sie können, und dicite! sucht die besten Zeitfenster." }));
+    }
+    return box;
+  }
+  const naechsterTag = (d) => { if (!d) return ""; const x = new Date(d + "T12:00"); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
 
   function setzeKopf(b) {
     for (const s of ["name", "titel", "untertitel", "folientext", "art"]) $("#" + s).value = b[s] || "";
@@ -421,7 +669,7 @@
   $("#art").addEventListener("change", () => { $("#artHinweis").hidden = !quiz(); merken(); render(); });
   document.querySelectorAll("[data-neu]").forEach(b => b.addEventListener("click", () => {
     fragen.push(neueFrage(b.dataset.neu)); merken(); render();
-    const letzte = $("#fragen").lastElementChild;
+    const letzte = $("#fragen > .fluss").lastElementChild;
     letzte.scrollIntoView({ behavior: "smooth", block: "center" });
     letzte.querySelector("input[type=text]")?.focus({ preventScroll: true });
   }));
@@ -459,8 +707,7 @@
       const r = await fetch("/api/bogen?id=" + encodeURIComponent(laden));
       if (r.ok) {
         const d = await r.json();
-        fragen = d.bogen.fragen.map(f => ({ ...f, optionen: f.optionen ? [...f.optionen] : undefined, zeilen: f.zeilen ? [...f.zeilen] : undefined,
-          richtig: f.richtig ? [...f.richtig] : undefined, sprung: f.sprung ? { ...f.sprung } : undefined }));
+        fragen = structuredClone(d.bogen.fragen);
         if (q.get("bogen") && d.eigen) {
           id = d.id;
           setzeKopf(d.bogen);
