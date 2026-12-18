@@ -1,4 +1,4 @@
-// macapp packt das macOS-Programm als „Dicite.app“ mit Symbol in eine ZIP-Datei.
+// macapp packt das macOS-Programm als „dicite.app“ mit Symbol in eine ZIP-Datei.
 //
 //	go run ./tools/macapp programm symbolordner ausgabe.zip version
 //
@@ -45,25 +45,25 @@ func main() {
 		_, err := z.CreateHeader(h)
 		pruefe(err)
 	}
-	ordner("Dicite.app")
-	ordner("Dicite.app/Contents")
-	ordner("Dicite.app/Contents/MacOS")
-	ordner("Dicite.app/Contents/Resources")
-	datei("Dicite.app/Contents/Info.plist", 0o644, []byte(fmt.Sprintf(infoPlist, version, version)))
-	datei("Dicite.app/Contents/PkgInfo", 0o644, []byte("APPL????"))
-	datei("Dicite.app/Contents/MacOS/dicite", 0o755, programm)
-	datei("Dicite.app/Contents/Resources/dicite.icns", 0o644, icns)
+	ordner("dicite.app")
+	ordner("dicite.app/Contents")
+	ordner("dicite.app/Contents/MacOS")
+	ordner("dicite.app/Contents/Resources")
+	datei("dicite.app/Contents/Info.plist", 0o644, []byte(fmt.Sprintf(infoPlist, version, version)))
+	datei("dicite.app/Contents/PkgInfo", 0o644, []byte("APPL????"))
+	datei("dicite.app/Contents/MacOS/dicite", 0o755, programm)
+	datei("dicite.app/Contents/Resources/dicite.icns", 0o644, icns)
 	pruefe(z.Close())
 }
 
-// LSUIElement: Dicite! hat kein eigenes Fenster (alles läuft im Browser),
+// LSUIElement: dicite! hat kein eigenes Fenster (alles läuft im Browser),
 // darum kein Symbol im Dock. Beenden über die Startseite.
 const infoPlist = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key><string>Dicite!</string>
-	<key>CFBundleDisplayName</key><string>Dicite!</string>
+	<key>CFBundleName</key><string>dicite!</string>
+	<key>CFBundleDisplayName</key><string>dicite!</string>
 	<key>CFBundleIdentifier</key><string>io.github.max-schall.dicite</string>
 	<key>CFBundleExecutable</key><string>dicite</string>
 	<key>CFBundleIconFile</key><string>dicite</string>

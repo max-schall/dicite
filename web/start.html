@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dicite! – Umfrage starten</title>
+<title>dicite! – Umfrage starten</title>
 <link rel="icon" href="/static/logos/dicite-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/dicite.css">
 <style>
@@ -57,9 +57,9 @@
 <body>
 <main>
   <header>
-    <img src="/static/logos/dicite-lockup.svg" alt="Dicite!">
+    <img src="/static/logos/dicite-lockup.svg" alt="dicite!">
     <div class="rechts">
-      <button class="knopf zweit" id="beenden" type="button">Dicite! beenden</button>
+      <button class="knopf zweit" id="beenden" type="button">dicite! beenden</button>
     </div>
   </header>
 
@@ -184,7 +184,7 @@
     }
 
     const h = $("#hinweise");
-    if (!setup.netz) h.append(el("p", { className: "warnung", textContent: "Kein Netzwerk gefunden. Handys können sich erst verbinden, wenn dieser Rechner im WLAN ist. Danach Dicite! neu starten." }));
+    if (!setup.netz) h.append(el("p", { className: "warnung", textContent: "Kein Netzwerk gefunden. Handys können sich erst verbinden, wenn dieser Rechner im WLAN ist. Danach dicite! neu starten." }));
     h.append(
       el("p", {}, [el("b", { textContent: "Handys verbinden sich mit " }), el("code", { textContent: setup.adresse }), " – Laptop und Handys müssen im gleichen WLAN sein. Fragt Windows nach Netzwerkzugriff, bitte „Zugriff zulassen“ wählen."]),
       el("p", {}, [el("b", { textContent: "Antworten und eigene Fragebögen: " }), el("code", { textContent: setup.ordner }), " (eigene Fragebögen als .json-Datei in den Ordner „Fragen“ legen, Anleitung liegt dort)."])
@@ -192,11 +192,11 @@
   }
 
   $("#beenden").addEventListener("click", async () => {
-    if (!confirm("Dicite! beenden? Laufende Umfragen werden geschlossen, alle Antworten bleiben gespeichert.")) return;
+    if (!confirm("dicite! beenden? Laufende Umfragen werden geschlossen, alle Antworten bleiben gespeichert.")) return;
     try { await post("/api/beenden", {}); } catch {}
     const m = el("div", { className: "beendet" }, [
       el("img", { src: "/static/logos/dicite-mark.svg", alt: "" }),
-      el("h1", { textContent: "Dicite! ist beendet." }),
+      el("h1", { textContent: "dicite! ist beendet." }),
       el("p", { textContent: "Alle Antworten sind gespeichert. Dieses Fenster kann geschlossen werden." })
     ]);
     document.body.replaceChildren(m);

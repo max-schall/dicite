@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dicite!</title>
+<title>dicite!</title>
 <link rel="icon" href="/static/logos/dicite-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/dicite.css">
 <style>
@@ -37,32 +37,32 @@
   <img class="marke" src="/static/logos/dicite-mark.svg" alt="">
 
   <section id="willkommen">
-    <h1>Willkommen bei Dicite!</h1>
+    <h1>Willkommen bei dicite!</h1>
     <p>Anonymes Feedback in Echtzeit: Alle antworten per Handy, die Ergebnisse erscheinen live auf den Folien.</p>
     <p class="leise">Nach dem Start öffnet sich die Startseite im Browser. Laptop und Handys müssen im gleichen WLAN sein.</p>
     <p class="fehler" id="fehler" role="alert" hidden></p>
     <div class="unten">
-      <button class="knopf" id="starten" type="button">Dicite! starten</button>
+      <button class="knopf" id="starten" type="button">dicite! starten</button>
     </div>
   </section>
 
   <section id="laeuft" hidden>
-    <h1>Dicite! ist bereit.</h1>
+    <h1>dicite! ist bereit.</h1>
     <span class="status">Läuft</span>
     <div class="adresse">
       <span class="overline">Adresse für die Handys</span>
       <strong id="adresse"></strong>
     </div>
-    <p class="fehler" id="keinNetz" hidden>Kein Netzwerk gefunden – Handys können sich nicht verbinden. Bitte mit dem WLAN verbinden und Dicite! neu starten.</p>
-    <p class="leise">Dieses Fenster offen lassen. Wird es geschlossen, endet Dicite!. Alle Antworten sind gespeichert.</p>
+    <p class="fehler" id="keinNetz" hidden>Kein Netzwerk gefunden – Handys können sich nicht verbinden. Bitte mit dem WLAN verbinden und dicite! neu starten.</p>
+    <p class="leise">Dieses Fenster offen lassen. Wird es geschlossen, endet dicite!. Alle Antworten sind gespeichert.</p>
     <div class="unten">
       <button class="knopf" id="startseite" type="button">Startseite öffnen</button>
-      <button class="knopf zweit" id="beenden" type="button">Dicite! beenden</button>
+      <button class="knopf zweit" id="beenden" type="button">dicite! beenden</button>
     </div>
   </section>
 
   <section id="beendet" hidden>
-    <h1>Dicite! ist beendet.</h1>
+    <h1>dicite! ist beendet.</h1>
     <p>Alle Antworten sind gespeichert. Dieses Fenster kann geschlossen werden.</p>
   </section>
 </main>
@@ -98,9 +98,9 @@
       if (!r.ok) throw new Error((await r.text()).trim());
       status(await r.json());
     } catch (e) {
-      $("#fehler").textContent = e.message || "Dicite! konnte nicht starten.";
+      $("#fehler").textContent = e.message || "dicite! konnte nicht starten.";
       $("#fehler").hidden = false;
-      k.disabled = false; k.textContent = "Dicite! starten";
+      k.disabled = false; k.textContent = "dicite! starten";
     }
   });
   $("#startseite").addEventListener("click", () => post("/api/fenster/startseite"));
@@ -109,8 +109,8 @@
     beendet();
   });
 
-  // Verbindung halten: Schließt sich das Fenster, merkt Dicite! das und beendet sich.
-  // Bricht die Verbindung ab, weil Dicite! beendet wurde (z. B. auf der Startseite), zeigt das Fenster das an.
+  // Verbindung halten: Schließt sich das Fenster, merkt dicite! das und beendet sich.
+  // Bricht die Verbindung ab, weil dicite! beendet wurde (z. B. auf der Startseite), zeigt das Fenster das an.
   const live = new EventSource("/api/fenster/live");
   live.onerror = async () => {
     try { const r = await fetch("/api/fenster/status"); if (r.ok) { status(await r.json()); return; } } catch {}

@@ -1,8 +1,8 @@
-# Dicite!
+# dicite!
 
-**Dicite – lateinisch für „Sagt es!“**
+**dicite – lateinisch für „Sagt es!“**
 
-Dicite! sammelt anonymes Feedback in Echtzeit – im Kurs, im Workshop, im Team oder auf einer Veranstaltung.
+dicite! sammelt anonymes Feedback in Echtzeit – im Kurs, im Workshop, im Team oder auf einer Veranstaltung.
 Ein Programm starten, alle scannen einen QR-Code und antworten mit dem Handy.
 Die Ergebnisse erscheinen live auf den Folien am Beamer.
 
@@ -19,16 +19,16 @@ Die Ergebnisse erscheinen live auf den Folien am Beamer.
    | System | Datei |
    |---|---|
    | Windows | `dicite-windows.exe` (ARM-Geräte: `dicite-windows-arm.exe`) |
-   | macOS (Intel und Apple-Chip) | `Dicite-macOS.zip` (entpacken, `Dicite.app` in „Programme“ ziehen) – oder `dicite-macos` (läuft im Terminal) |
+   | macOS (Intel und Apple-Chip) | `dicite-macos.zip` (entpacken, `dicite.app` in „Programme“ ziehen) – oder `dicite-macos` (läuft im Terminal) |
    | Linux | `dicite-linux` (ARM: `dicite-linux-arm`) |
 
-2. Doppelklick. Ein kleines Begrüßungsfenster öffnet sich. **Dicite! starten** – die Startseite öffnet sich im Browser.
+2. Doppelklick. Ein kleines Begrüßungsfenster öffnet sich. **dicite! starten** – die Startseite öffnet sich im Browser.
 3. Gruppe eingeben (z. B. „Workshop März“), Fragebogen wählen, **Umfrage starten**. Die Präsentation öffnet sich: `F` für Vollbild.
-4. **Beenden:** im Begrüßungsfenster oder auf der Startseite **Dicite! beenden** – oder einfach das Begrüßungsfenster schließen.
-   Antworten sind immer schon gespeichert. Ein zweiter Doppelklick, während Dicite! läuft, öffnet nur das Fenster wieder.
+4. **Beenden:** im Begrüßungsfenster oder auf der Startseite **dicite! beenden** – oder einfach das Begrüßungsfenster schließen.
+   Antworten sind immer schon gespeichert. Ein zweiter Doppelklick, während dicite! läuft, öffnet nur das Fenster wieder.
 
 Das Begrüßungsfenster nutzt den vorhandenen Edge oder Chrome (Windows hat Edge immer). Ohne diese Browser
-erscheint es als normaler Browser-Tab – dann beendet das Schließen dieses Tabs Dicite!.
+erscheint es als normaler Browser-Tab – dann beendet das Schließen dieses Tabs dicite!.
 
 ### Beim ersten Start
 
@@ -37,8 +37,8 @@ Die Programme sind (noch) nicht signiert. Darum fragen die Systeme einmal nach:
 - **Windows:** „Der Computer wurde durch Windows geschützt“ → *Weitere Informationen* → *Trotzdem ausführen*.
   Danach fragt die Firewall nach Netzwerkzugriff: **Zugriff zulassen** – sonst erreichen die Handys den Laptop nicht.
 - **macOS:** Doppelklick wird abgelehnt → *Systemeinstellungen* → *Datenschutz & Sicherheit* → *Dennoch öffnen*.
-  Meldet macOS, die App sei „beschädigt“, einmal im Terminal `xattr -cr /Applications/Dicite.app` ausführen
-  (die App ist nur nicht bei Apple registriert). `Dicite.app` zeigt nur das Begrüßungsfenster, alles Weitere läuft im Browser.
+  Meldet macOS, die App sei „beschädigt“, einmal im Terminal `xattr -cr /Applications/dicite.app` ausführen
+  (die App ist nur nicht bei Apple registriert). `dicite.app` zeigt nur das Begrüßungsfenster, alles Weitere läuft im Browser.
 - **Linux:** Datei ausführbar machen (`chmod +x dicite-linux`) oder im Dateimanager „Als Programm ausführen“ erlauben.
 
 ### Präsentation
@@ -72,7 +72,7 @@ Eine Vorschau zeigt jede Frage so, wie sie auf dem Handy aussieht.
 
 ### Daten
 
-Alles liegt im Ordner **`Dicite`** im Benutzerordner:
+Alles liegt im Ordner **`dicite`** im Benutzerordner:
 
 - `Antworten/` – eine Datei je Gruppe und Fragebogen. **Löschen** auf der Startseite entfernt eine Gruppe aus der Liste (die Datei bleibt als `….geloescht` zur Sicherheit liegen). Antworten bleiben über Neustarts erhalten.
   „Neue Runde beginnen“ archiviert sie und startet leer.
@@ -81,14 +81,14 @@ Alles liegt im Ordner **`Dicite`** im Benutzerordner:
 ### Wenn sich Handys nicht verbinden
 
 Manche WLANs (z. B. Gäste- oder Firmennetze) trennen Geräte voneinander. Dann den Hotspot eines Handys nutzen:
-Laptop und alle Handys verbinden sich damit, danach Dicite! neu starten.
+Laptop und alle Handys verbinden sich damit, danach dicite! neu starten.
 
 ## Entwickeln
 
 Benötigt nur [Go](https://go.dev) ab 1.27. Der Build nutzt keine weiteren Werkzeuge.
 
 ```sh
-go run .                 # startet Dicite! lokal
+go run .                 # startet dicite! lokal
 ./build.sh               # baut alle Programme nach dist/
 ```
 
@@ -105,10 +105,10 @@ Aufbau:
 | `fragen/` | eingebaute Fragebögen |
 | `tools/macuniversal/` | fügt die beiden macOS-Programme zu einer Datei zusammen |
 | `tools/winicon/` | bettet das Programmsymbol in die Windows-Programme ein |
-| `tools/macapp/` | packt `Dicite.app` mit Symbol als ZIP |
+| `tools/macapp/` | packt `dicite.app` mit Symbol als ZIP |
 | `build/icons/` | das App-Symbol als PNG in allen Größen |
 
-Gestaltung nach dem Dicite!-Designsystem (Tabula-Grün, Cera-Amber, Fraunces und Nunito).
+Gestaltung nach dem dicite!-Designsystem (Tabula-Grün, Cera-Amber, Fraunces und Nunito).
 Bewusste Abweichung: Der ausführliche Fragebogen enthält eine Note (1–6).
 
 Für einen Rechner ohne Bildschirm: `dicite-linux --kein-browser` startet sofort ohne Fenster (Beenden mit `Strg+C`).

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Dicite!</title>
+<title>dicite!</title>
 <link rel="icon" href="/static/logos/dicite-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/dicite.css">
 <style>
@@ -75,7 +75,7 @@
 <main>
   <form id="form" novalidate>
     <div class="kopf"><img src="/static/logos/dicite-mark.svg" alt=""><span class="titel" id="kurs"></span></div>
-    <h1 id="titel">Dicite!</h1>
+    <h1 id="titel">dicite!</h1>
     <p class="intro" id="untertitel"></p>
     <div class="anonym">Anonym. Niemand sieht, wer was geschrieben hat.</div>
     <div id="fragen"></div>
@@ -125,7 +125,7 @@
     $("#kurs").textContent = config.kurs;
     $("#titel").textContent = config.titel;
     $("#untertitel").textContent = config.untertitel || "";
-    document.title = config.titel + " · Dicite!";
+    document.title = config.titel + " · dicite!";
     const box = $("#fragen");
     let nr = 0;
     for (const f of config.fragen) {

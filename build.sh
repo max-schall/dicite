@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Baut Dicite! für Windows, macOS und Linux nach dist/.
+# Baut dicite! für Windows, macOS und Linux nach dist/.
 # Die fertigen Programme brauchen auf den Zielrechnern nichts weiter (keine Installation, kein Python).
 # Nur zum Bauen nötig: Go (https://go.dev).
 set -euo pipefail
@@ -10,9 +10,9 @@ LDFLAGS="-s -w"
 export CGO_ENABLED=0
 
 mkdir -p dist
-rm -f dist/dicite-* dist/Dicite-* dist/*.tmp rsrc_windows_*.syso
+rm -f dist/dicite-* dist/dicite-* dist/*.tmp rsrc_windows_*.syso
 
-echo "Dicite! $VERSION"
+echo "dicite! $VERSION"
 
 bauen() { # GOOS GOARCH Ausgabedatei [zusätzliche ldflags]
   echo "  → $3"
@@ -23,7 +23,7 @@ bauen() { # GOOS GOARCH Ausgabedatei [zusätzliche ldflags]
 ICONS="build/icons/icon-16.png build/icons/icon-32.png build/icons/icon-48.png build/icons/icon-256.png"
 go run ./tools/winicon amd64 rsrc_windows_amd64.syso $ICONS
 go run ./tools/winicon arm64 rsrc_windows_arm64.syso $ICONS
-# -H=windowsgui: kein schwarzes Konsolenfenster, nur das Dicite!-Fenster
+# -H=windowsgui: kein schwarzes Konsolenfenster, nur das dicite!-Fenster
 bauen windows amd64 dicite-windows.exe -H=windowsgui
 bauen windows arm64 dicite-windows-arm.exe -H=windowsgui
 rm -f rsrc_windows_*.syso
@@ -36,9 +36,9 @@ bauen darwin  arm64 dicite-macos-arm.tmp
 echo "  → dicite-macos"
 go run ./tools/macuniversal dist/dicite-macos dist/dicite-macos-intel.tmp dist/dicite-macos-arm.tmp
 rm -f dist/*.tmp
-echo "  → Dicite-macOS.zip (Dicite.app mit Symbol)"
-go run ./tools/macapp dist/dicite-macos build/icons dist/Dicite-macOS.zip "1.0"
+echo "  → dicite-macos.zip (dicite.app mit Symbol)"
+go run ./tools/macapp dist/dicite-macos build/icons dist/dicite-macos.zip "1.0"
 chmod +x dist/dicite-linux dist/dicite-linux-arm dist/dicite-macos
 
-( cd dist && sha256sum dicite-* Dicite-* > SHA256SUMS.txt )
+( cd dist && sha256sum dicite-* > SHA256SUMS.txt )
 ls -lh dist

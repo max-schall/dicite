@@ -158,13 +158,13 @@ func (a *App) bogenLoeschen(w http.ResponseWriter, r *http.Request) {
 	json200(w, map[string]any{"ok": true})
 }
 
-// POST /api/beenden – beendet Dicite! (für macOS ohne Terminalfenster wichtig).
+// POST /api/beenden – beendet dicite! (für macOS ohne Terminalfenster wichtig).
 func (a *App) beenden(w http.ResponseWriter, r *http.Request) {
 	json200(w, map[string]any{"ok": true})
 	if f, ok := w.(http.Flusher); ok {
 		f.Flush()
 	}
-	fmt.Println("  Dicite! wurde über die Startseite beendet.")
+	fmt.Println("  dicite! wurde über die Startseite beendet.")
 	go func() { time.Sleep(300 * time.Millisecond); os.Exit(0) }()
 }
 

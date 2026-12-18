@@ -13,10 +13,10 @@ import (
 )
 
 // Das Begrüßungsfenster: Beim Doppelklick öffnet sich ein kleines Fenster
-// (Edge/Chrome im App-Modus, sonst ein Browser-Tab). Erst „Dicite! starten“
-// öffnet Dicite! für die Handys. Wird das Fenster geschlossen, endet Dicite!.
+// (Edge/Chrome im App-Modus, sonst ein Browser-Tab). Erst „dicite! starten“
+// öffnet dicite! für die Handys. Wird das Fenster geschlossen, endet dicite!.
 
-// Feste Adresse des Fensters, damit ein zweiter Start das laufende Dicite! findet.
+// Feste Adresse des Fensters, damit ein zweiter Start das laufende dicite! findet.
 const fensterPort = 47613
 
 // fensterBetrieb läuft bis zum Programmende.
@@ -24,18 +24,18 @@ func (a *App) fensterBetrieb() {
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", fensterPort))
 	if err != nil {
 		if pingt(fensterPort) {
-			// Dicite! läuft schon: nur dessen Fenster wieder öffnen.
+			// dicite! läuft schon: nur dessen Fenster wieder öffnen.
 			fensterOeffnen(fmt.Sprintf("http://127.0.0.1:%d/fenster", fensterPort), a.ordner)
 			time.Sleep(time.Second)
 			return
 		}
 		if ln, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
-			abbruch("Dicite! konnte nicht starten: " + err.Error())
+			abbruch("dicite! konnte nicht starten: " + err.Error())
 		}
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/fenster", ln.Addr().(*net.TCPAddr).Port)
-	fmt.Println("\n  Dicite! – Begrüßungsfenster: " + url)
-	fmt.Println("  Wird das Fenster geschlossen, endet Dicite!.")
+	fmt.Println("\n  dicite! – Begrüßungsfenster: " + url)
+	fmt.Println("  Wird das Fenster geschlossen, endet dicite!.")
 	go fensterOeffnen(url, a.ordner)
 	srv := &http.Server{Handler: a.routen(), ReadHeaderTimeout: 10 * time.Second}
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -55,7 +55,7 @@ func pingt(port int) bool {
 	return string(b[:n]) == "dicite"
 }
 
-// serverStarten öffnet Dicite! im Netz (für Handys und die Startseite).
+// serverStarten öffnet dicite! im Netz (für Handys und die Startseite).
 func (a *App) serverStarten() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -74,7 +74,7 @@ func (a *App) serverStarten() error {
 		}
 	}()
 	fmt.Println()
-	fmt.Println("  Dicite! läuft.")
+	fmt.Println("  dicite! läuft.")
 	fmt.Printf("  Startseite (nur auf diesem Rechner):  http://localhost:%d/\n", p)
 	fmt.Printf("  Adresse im Netz:                       http://%s:%d\n", a.ip, p)
 	fmt.Println("  Daten:                                 " + a.ordner)
@@ -110,7 +110,7 @@ func (a *App) fensterStatus(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) fensterStarten(w http.ResponseWriter, r *http.Request) {
 	if err := a.serverStarten(); err != nil {
-		http.Error(w, "Dicite! konnte nicht starten: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, "dicite! konnte nicht starten: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	go browserOeffnen(a.startseite())
@@ -125,7 +125,7 @@ func (a *App) fensterStartseite(w http.ResponseWriter, r *http.Request) {
 }
 
 // fensterLive hält die Verbindung zum Fenster. Ist kein Fenster mehr offen
-// (auch nicht nach kurzem Warten, z. B. beim Neuladen), endet Dicite!.
+// (auch nicht nach kurzem Warten, z. B. beim Neuladen), endet dicite!.
 func (a *App) fensterLive(w http.ResponseWriter, r *http.Request) {
 	fl, ok := w.(http.Flusher)
 	if !ok {
@@ -151,7 +151,7 @@ func (a *App) fensterLive(w http.ResponseWriter, r *http.Request) {
 				still := a.fenster == 0 && a.fensterGen == gen
 				a.mu.Unlock()
 				if still {
-					fmt.Println("  Fenster geschlossen – Dicite! wird beendet.")
+					fmt.Println("  Fenster geschlossen – dicite! wird beendet.")
 					os.Exit(0)
 				}
 			}()
@@ -183,7 +183,7 @@ func fensterOeffnen(url, ordner string) {
 	}
 	profil := filepath.Join(os.TempDir(), "dicite-fenster")
 	if d, err := os.UserCacheDir(); err == nil {
-		profil = filepath.Join(d, "Dicite", "Fenster")
+		profil = filepath.Join(d, "dicite", "Fenster")
 	}
 	for _, b := range chromiumKandidaten() {
 		cmd := exec.Command(b, "--app="+url, "--user-data-dir="+profil, "--window-size=480,660",

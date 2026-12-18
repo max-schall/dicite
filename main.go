@@ -1,4 +1,4 @@
-// Dicite! – anonymes Live-Feedback im lokalen Netz.
+// dicite! – anonymes Live-Feedback im lokalen Netz.
 //
 // Ein Programm ohne Voraussetzungen: Doppelklick startet einen kleinen Webserver,
 // öffnet den Browser mit der Startseite, und alle Teilnehmenden antworten
@@ -35,7 +35,7 @@ var fragenFS embed.FS
 type App struct {
 	ordner              string // Datenordner
 	wunschPort          int
-	port                int // 0, solange Dicite! noch nicht gestartet ist
+	port                int // 0, solange dicite! noch nicht gestartet ist
 	ip                  string
 	mu                  sync.Mutex
 	aktiv               *Umfrage
@@ -46,7 +46,7 @@ type App struct {
 
 func main() {
 	port := flag.Int("port", 8000, "gewünschter Port (der nächste freie wird genommen)")
-	ordner := flag.String("daten", "", "Datenordner (Standard: Ordner „Dicite“ im Benutzerordner)")
+	ordner := flag.String("daten", "", "Datenordner (Standard: Ordner „dicite“ im Benutzerordner)")
 	ohneBrowser := flag.Bool("kein-browser", false, "ohne Fenster sofort starten (z. B. auf einem Server)")
 	flag.BoolVar(&nichtsOeffnen, "nichts-oeffnen", false, "keine Fenster oder Browser öffnen (für Tests)")
 	flag.Parse()
@@ -56,7 +56,7 @@ func main() {
 		if err != nil {
 			home = "."
 		}
-		*ordner = filepath.Join(home, "Dicite")
+		*ordner = datenordner(home)
 	}
 	app := &App{ordner: *ordner, wunschPort: *port, eigene: eigeneIPs(), qrCache: map[string][]byte{}}
 	if err := app.ordnerAnlegen(); err != nil {
@@ -95,12 +95,12 @@ func (a *App) ordnerAnlegen() error {
 	return nil
 }
 
-const liesmichFragen = `Eigene Fragebögen für Dicite!
+const liesmichFragen = `Eigene Fragebögen für dicite!
 ==============================
 
 Jede .json-Datei in diesem Ordner erscheint auf der Startseite als Fragebogen.
 Als Vorlage dient "Beispiel.json.txt": kopieren, in z. B. "Mathe.json" umbenennen,
-Fragen anpassen, Dicite! neu laden (Startseite im Browser aktualisieren).
+Fragen anpassen, dicite! neu laden (Startseite im Browser aktualisieren).
 
 Fragetypen ("typ"):
   skala      Zahlen von "von" bis "bis" (Standard 1–5), mit Beschriftung "links"/"rechts".
@@ -279,4 +279,22 @@ func zufall(n int) string {
 		b[i] = z[k.Int64()]
 	}
 	return string(b)
+}
+
+// datenordner ist „dicite“ im Benutzerordner. Ein älterer Ordner „Dicite“ wird
+// umbenannt, damit keine Antworten verloren gehen.
+func datenordner(home string) string {
+	neu := filepath.Join(home, "dicite")
+	eintraege, _ := os.ReadDir(home)
+	hatAlt, hatNeu := false, false
+	for _, e := range eintraege {
+		hatAlt = hatAlt || e.Name() == "Dicite"
+		hatNeu = hatNeu || e.Name() == "dicite"
+	}
+	if hatAlt && !hatNeu {
+		if err := os.Rename(filepath.Join(home, "Dicite"), neu); err != nil {
+			return filepath.Join(home, "Dicite")
+		}
+	}
+	return neu
 }
