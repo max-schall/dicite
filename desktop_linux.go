@@ -22,6 +22,11 @@ func imMenueEintragen() {
 	if err != nil {
 		return
 	}
+	// In einer AppImage läuft das Programm aus einem vorübergehend eingehängten
+	// Ordner; der Menüeintrag muss auf die .AppImage-Datei selbst zeigen.
+	if a := os.Getenv("APPIMAGE"); a != "" {
+		exe = a
+	}
 	if p, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = p
 	}
