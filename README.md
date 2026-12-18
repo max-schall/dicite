@@ -1,8 +1,8 @@
 <p align="center"><img src="web/logos/dicite-lockup.svg" alt="dicite!" width="280"></p>
 
-dicite (lateinisch: „Sagt es!“) ist ein kleines Programm für anonymes Feedback. Du startest es auf deinem Laptop, alle im Raum scannen einen QR-Code und füllen auf dem Handy einen kurzen Fragebogen aus. Die Antworten tauchen sofort auf den Folien am Beamer auf.
+dicite! ist ein kleines Programm für anonymes Feedback. Du startest es auf deinem Laptop, alle im Raum scannen einen QR-Code und füllen auf dem Handy einen kurzen Fragebogen aus. Die Antworten tauchen sofort auf den Folien am Beamer auf.
 
-Es läuft komplett im eigenen WLAN. Es braucht keine Installation, kein Konto und keinen Server im Internet, und die Antworten verlassen den Laptop nicht. Namen werden nicht abgefragt und IP-Adressen nicht gespeichert. Freitext-Antworten zeigt dicite! erst, wenn mindestens fünf Leute geantwortet haben, damit niemand an seiner Schreibweise erkannt wird.
+Es läuft komplett im eigenen WLAN. Es braucht keine Installation, kein Konto und keinen Server im Internet, und die Antworten verlassen das eigene Gerät nicht. Namen werden nicht abgefragt und IP-Adressen nicht gespeichert. Freitext-Antworten zeigt dicite! erst, wenn mindestens fünf Leute geantwortet haben, damit niemand an seiner Schreibweise erkannt wird.
 
 ## Download
 
