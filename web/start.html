@@ -55,6 +55,7 @@
   .hinweise b { color: var(--ink); }
   .hinweise code { font-family: inherit; font-weight: 700; color: var(--ink); word-break: break-all; }
   .warnung { color: var(--danger); font-weight: 700; }
+  footer.version { margin-top: var(--space-8); text-align: center; color: var(--ink-muted); font-size: 14px; line-height: 20px; }
 </style>
 </head>
 <body>
@@ -103,6 +104,7 @@
   </div>
 
   <div class="hinweise" id="hinweise"></div>
+  <footer class="version" id="version"></footer>
 </main>
 
 <script src="/static/skalieren.js" data-breite="1200" data-hoehe="900"></script>
@@ -236,6 +238,7 @@
 
   (async () => {
     setup = await (await fetch("/api/setup")).json();
+    $("#version").textContent = "Version " + setup.version;
     render();
     $("#kurs").focus();
   })();

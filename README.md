@@ -102,3 +102,9 @@ go run .        # startet dicite! direkt aus dem Quellcode
 Kurzer Überblick über den Code: `main.go` startet alles, `fenster.go` ist das Startfenster, `handler.go` der Webserver, `umfrage.go` verwaltet Antworten und CSV-Export, `editor.go` speichert die Fragebögen. Die Seiten selbst liegen in `web/`.
 
 Auf einem Rechner ohne Bildschirm startet `dicite-linux --kein-browser` sofort ohne Fenster. Beenden dann mit `Strg+C`.
+
+Die Versionsnummer steht unten im Startfenster und auf der Startseite. `build.sh` nimmt sie aus dem Git-Tag (z. B. `v1.1`), mit `VERSION=1.2 ./build.sh` lässt sie sich auch selbst setzen. Aus dem Quellcode gestartet heißt sie `dev`.
+
+## Lizenz
+
+dicite! ist freie Software unter der [MIT-Lizenz](LICENSE): Du darfst es benutzen, verändern und weitergeben, auch kommerziell, solange der Lizenzhinweis erhalten bleibt. Die Schriften in `web/fonts` (Fraunces und Nunito) stehen unter der SIL Open Font License 1.1, siehe `web/fonts/LIZENZ.txt`.

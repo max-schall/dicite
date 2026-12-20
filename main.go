@@ -29,6 +29,9 @@ import (
 //go:embed web
 var webFS embed.FS
 
+// version setzt build.sh beim Bauen (-X main.version=…).
+var version = "dev"
+
 type App struct {
 	ordner              string // Datenordner
 	wunschPort          int

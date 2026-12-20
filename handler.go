@@ -178,6 +178,7 @@ func (a *App) setup(w http.ResponseWriter, r *http.Request) {
 	json200(w, map[string]any{
 		"frageboegen": boegen, "kurse": a.kurse(), "aktiv": aktiv,
 		"ordner": a.ordner, "netz": a.ip != "127.0.0.1", "adresse": fmt.Sprintf("%s:%d", a.ip, a.port),
+		"version": version,
 	})
 }
 

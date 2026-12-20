@@ -105,6 +105,7 @@ func (a *App) fensterStatus(w http.ResponseWriter, r *http.Request) {
 		"adresse": fmt.Sprintf("%s:%d", ip, port),
 		"netz":    ip != "127.0.0.1",
 		"ordner":  a.ordner,
+		"version": version,
 	})
 }
 

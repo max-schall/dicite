@@ -6,7 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 VERSION="${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || date +%Y.%m.%d)}"
-LDFLAGS="-s -w"
+VERSION="${VERSION#v}"
+LDFLAGS="-s -w -X main.version=$VERSION"
 export CGO_ENABLED=0
 
 mkdir -p dist
@@ -34,7 +35,7 @@ echo "  → macOS (Intel + Apple-Chip)"
 go run ./tools/macuniversal dist/dicite-macos dist/dicite-macos-intel.tmp dist/dicite-macos-arm.tmp
 rm -f dist/*.tmp
 echo "  → dicite-macos.zip (dicite.app mit Symbol)"
-go run ./tools/macapp dist/dicite-macos build/icons dist/dicite-macos.zip "1.0"
+go run ./tools/macapp dist/dicite-macos build/icons dist/dicite-macos.zip "$VERSION"
 rm -f dist/dicite-macos   # ohne .app hätte das Programm kein Symbol
 chmod +x dist/dicite-linux
 
