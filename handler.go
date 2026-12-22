@@ -34,6 +34,9 @@ func (a *App) routen() http.Handler {
 	mux.HandleFunc("GET /api/bogen/export", a.nurLehrkraft(a.bogenExport))
 	mux.HandleFunc("GET /api/export.csv", a.nurLehrkraft(a.export))
 	mux.HandleFunc("GET /qr.svg", a.nurLehrkraft(a.qrBild))
+	mux.HandleFunc("GET /wlan.svg", a.nurLehrkraft(a.wlanBild))
+	mux.HandleFunc("POST /api/hotspot/oeffnen", a.nurLehrkraft(a.hotspotStarten))
+	mux.HandleFunc("POST /api/hotspot/schliessen", a.nurLehrkraft(a.hotspotBeenden))
 	mux.HandleFunc("GET /editor", a.nurLehrkraft(seite("editor.html")))
 	mux.HandleFunc("GET /api/bogen", a.nurLehrkraft(a.bogenLaden))
 	mux.HandleFunc("POST /api/bogen", a.nurLehrkraft(a.bogenSpeichern))
@@ -76,8 +79,11 @@ func sicherheitsKoepfe(h http.Handler) http.Handler {
 // (Host-Prüfung gegen DNS-Rebinding). Schreibende Anfragen brauchen zusätzlich
 // den Kopf „X-Dicite“, den fremde Webseiten nicht ohne Erlaubnis senden können.
 func (a *App) istLehrkraft(r *http.Request) bool {
+	a.mu.Lock()
+	eigene := a.eigene // wird nur als Ganzes ersetzt (netzSetzen)
+	a.mu.Unlock()
 	ip, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil || !a.eigene[strings.TrimPrefix(ip, "::ffff:")] {
+	if err != nil || !eigene[strings.TrimPrefix(ip, "::ffff:")] {
 		return false
 	}
 	host, _, err := net.SplitHostPort(r.Host)
@@ -85,7 +91,7 @@ func (a *App) istLehrkraft(r *http.Request) bool {
 		host = r.Host
 	}
 	host = strings.Trim(host, "[]")
-	if host != "localhost" && !a.eigene[host] {
+	if host != "localhost" && !eigene[host] {
 		return false
 	}
 	if r.Method == http.MethodPost && r.Header.Get("X-Dicite") != "1" {
@@ -153,7 +159,8 @@ func lesen(r *http.Request, v any) bool {
 }
 
 func (a *App) formURL(u *Umfrage) string {
-	return fmt.Sprintf("http://%s:%d/%s", a.ip, a.port, u.Code)
+	ip, port := a.netzadresse()
+	return fmt.Sprintf("http://%s:%d/%s", ip, port, u.Code)
 }
 
 // ---------- Leitung ----------
@@ -175,9 +182,10 @@ func (a *App) setup(w http.ResponseWriter, r *http.Request) {
 		aktiv = map[string]any{"kurs": a.aktiv.Kurs, "fragebogen": a.aktiv.Bogen.ID}
 	}
 	a.mu.Unlock()
+	ip, port := a.netzadresse()
 	json200(w, map[string]any{
 		"frageboegen": boegen, "kurse": a.kurse(), "aktiv": aktiv,
-		"ordner": a.ordner, "netz": a.ip != "127.0.0.1", "adresse": fmt.Sprintf("%s:%d", a.ip, a.port),
+		"ordner": a.ordner, "netz": ip != "127.0.0.1", "adresse": fmt.Sprintf("%s:%d", ip, port), "hotspot": a.hotspotInfo(),
 		"version": version,
 	})
 }
@@ -246,6 +254,7 @@ func (a *App) config(w http.ResponseWriter, r *http.Request) {
 	json200(w, map[string]any{
 		"kurs": u.Kurs, "titel": u.Bogen.Titel, "untertitel": u.Bogen.Untertitel, "folientext": u.Bogen.Folientext,
 		"fragen": u.Bogen.Fragen, "art": u.Bogen.Art, "url": url, "anzeige": strings.TrimPrefix(url, "http://"), "code": u.Code,
+		"hotspot": a.hotspotInfo(),
 	})
 }
 
@@ -401,23 +410,7 @@ func (a *App) qrBild(w http.ResponseWriter, r *http.Request) {
 	if u == nil {
 		return
 	}
-	url := a.formURL(u)
-	a.mu.Lock()
-	svg, ok := a.qrCache[url]
-	a.mu.Unlock()
-	if !ok {
-		c, err := qr.Encode(url, qr.M)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		svg = qrSVG(c)
-		a.mu.Lock()
-		a.qrCache[url] = svg
-		a.mu.Unlock()
-	}
-	w.Header().Set("Content-Type", "image/svg+xml")
-	w.Write(svg)
+	a.qrAusgeben(w, a.formURL(u))
 }
 
 func qrSVG(c *qr.Code) []byte {

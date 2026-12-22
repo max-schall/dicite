@@ -153,7 +153,7 @@ func (a *App) fensterLive(w http.ResponseWriter, r *http.Request) {
 				a.mu.Unlock()
 				if still {
 					fmt.Println("  Fenster geschlossen – dicite! wird beendet.")
-					os.Exit(0)
+					a.programmEnde()
 				}
 			}()
 		}

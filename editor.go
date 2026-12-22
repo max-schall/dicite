@@ -133,7 +133,7 @@ func (a *App) beenden(w http.ResponseWriter, r *http.Request) {
 		f.Flush()
 	}
 	fmt.Println("  dicite! wurde über die Startseite beendet.")
-	go func() { time.Sleep(300 * time.Millisecond); os.Exit(0) }()
+	go func() { time.Sleep(300 * time.Millisecond); a.programmEnde() }()
 }
 
 // POST /api/kurs/loeschen {kurs, fragebogen} – entfernt eine Gruppe aus der Liste.

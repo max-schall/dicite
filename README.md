@@ -37,7 +37,21 @@ xattr -cr /Applications/dicite.app
 
 Das Fenster aus Schritt 1 ist Edge oder Chrome ohne Adressleiste. Ist keiner der beiden installiert, öffnet es sich als normaler Tab. Dann beendet das Schließen dieses Tabs dicite!.
 
-Handys und Laptop müssen im selben WLAN sein. Manche Gäste- oder Firmennetze lassen die Geräte nicht miteinander reden. In dem Fall einfach den Hotspot eines Handys aufmachen, alle damit verbinden und dicite! neu starten.
+Handys und Laptop müssen im selben WLAN sein. Manche Gäste- oder Firmennetze lassen die Geräte nicht miteinander reden. In dem Fall öffnet dicite! einen eigenen Hotspot:
+
+### Hotspot
+
+1. Auf der ersten Folie auf **Hotspot öffnen** klicken (oder `H` drücken) und bestätigen.
+2. Die Folie zeigt einen QR-Code für das WLAN `dicite` (Passwort `dicite123`). Alle scannen ihn. Meldet ein Handy „kein Internet“, trotzdem verbunden bleiben.
+3. Sind alle drin, auf **Alle sind im WLAN** klicken. Jetzt erscheint der QR-Code zur Umfrage.
+
+Mit `H` kommt der WLAN-Code für Nachzügler wieder, dort lässt sich der Hotspot auch schließen. Beim Beenden schließt dicite! ihn von selbst. Hat der Laptop über einen anderen Weg Internet, z. B. per Kabel, können die Handys im Hotspot es mitbenutzen.
+
+- **Windows** nutzt den eingebauten Mobilen Hotspot. Dafür muss der Laptop selbst mit einem Netzwerk verbunden sein.
+- **Linux** braucht den NetworkManager. Der Laptop verlässt so lange sein WLAN. Unter Fedora und ähnlichen Systemen fragt das System nach dem Passwort, damit die Firewall die Handys durchlässt.
+- **macOS** erlaubt Programmen das nicht. dicite! öffnet die Einstellung *Internetfreigabe* und zeigt, was dort einzutragen ist. Ausschalten musst du sie auch selbst.
+
+Klappt das nicht, geht auch der Hotspot eines Handys: alle damit verbinden und dicite! neu starten.
 
 ### Tasten in der Präsentation
 
@@ -47,6 +61,7 @@ Handys und Laptop müssen im selben WLAN sein. Manche Gäste- oder Firmennetze l
 | ← | vorherige Folie |
 | F | Vollbild |
 | Q | QR-Code auf jeder Folie einblenden |
+| H | Hotspot öffnen oder den WLAN-Code zeigen |
 | ↑ ↓ | durch Freitext-Antworten, Dateien oder Fragen scrollen |
 | Klick auf eine Antwort | Freitext, Wort, Datei oder Frage ausblenden, z. B. wenn etwas Unpassendes dabei ist |
 | Doppelklick auf die Folie | Antworten schon vor der fünften zeigen (nochmal doppelklicken sperrt wieder) |
@@ -99,7 +114,7 @@ go run .        # startet dicite! direkt aus dem Quellcode
 
 `build.sh` kommt bis auf die AppImage ohne weitere Werkzeuge aus. Für die AppImage braucht es `mksquashfs` (Paket `squashfs-tools`), fehlt es, wird sie übersprungen. Das Windows-Symbol, die macOS-App und die gemeinsame Datei für Intel- und Apple-Macs erzeugen die kleinen Programme in `tools/`.
 
-Kurzer Überblick über den Code: `main.go` startet alles, `fenster.go` ist das Startfenster, `handler.go` der Webserver, `umfrage.go` verwaltet Antworten und CSV-Export, `editor.go` speichert die Fragebögen. Die Seiten selbst liegen in `web/`.
+Kurzer Überblick über den Code: `main.go` startet alles, `fenster.go` ist das Startfenster, `handler.go` der Webserver, `hotspot.go` (mit einer Datei je System) der Hotspot, `umfrage.go` verwaltet Antworten und CSV-Export, `editor.go` speichert die Fragebögen. Die Seiten selbst liegen in `web/`.
 
 Auf einem Rechner ohne Bildschirm startet `dicite-linux --kein-browser` sofort ohne Fenster. Beenden dann mit `Strg+C`.
 

@@ -196,9 +196,9 @@
     }
 
     const h = $("#hinweise");
-    if (!setup.netz) h.append(el("p", { className: "warnung", textContent: "Kein Netzwerk gefunden. Handys können sich erst verbinden, wenn dieser Rechner im WLAN ist. Danach dicite! neu starten." }));
+    if (!setup.netz) h.append(el("p", { className: "warnung", textContent: "Kein Netzwerk gefunden. Diesen Rechner mit dem WLAN verbinden und dicite! neu starten, oder die Umfrage starten und in der Präsentation auf „Hotspot öffnen“ klicken." }));
     h.append(
-      el("p", {}, [el("b", { textContent: "Handys verbinden sich mit " }), el("code", { textContent: setup.adresse }), " – Laptop und Handys müssen im gleichen WLAN sein. Fragt Windows nach Netzwerkzugriff, bitte „Zugriff zulassen“ wählen."]),
+      el("p", {}, [el("b", { textContent: "Handys verbinden sich mit " }), el("code", { textContent: setup.adresse }), setup.hotspot.an ? ` – alle müssen im Hotspot „${setup.hotspot.name}“ sein (Passwort ${setup.hotspot.passwort}). Fragt Windows nach Netzwerkzugriff, bitte „Zugriff zulassen“ wählen.` : " – Laptop und Handys müssen im gleichen WLAN sein. Gibt es keins, öffnet dicite! in der Präsentation einen Hotspot. Fragt Windows nach Netzwerkzugriff, bitte „Zugriff zulassen“ wählen."]),
       el("p", {}, [el("b", { textContent: "Antworten und eigene Fragebögen: " }), el("code", { textContent: setup.ordner }), " (eigene Fragebögen als .json-Datei in den Ordner „Fragen“ legen, Anleitung liegt dort)."])
     );
   }

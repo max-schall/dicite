@@ -38,6 +38,22 @@
   .qrkarte img { width: 568px; height: 568px; display: block; }
   .qrkarte .url { font: 800 32px/40px var(--sans); margin-top: 16px; color: var(--ink); word-break: break-all; }
 
+  .qrspalte { flex: none; display: flex; flex-direction: column; align-items: center; gap: 28px; }
+  #buehne .hotspotknopf { font-size: 24px; line-height: 32px; min-height: 64px; padding: 12px 32px; }
+
+  /* ---------- Hotspot (Taste H) ---------- */
+  #hotspot { position: absolute; inset: 0; z-index: 9; background: var(--surface); padding: 96px 128px; display: none; gap: 112px; align-items: center; }
+  #hotspot.an { display: flex; }
+  #hotspot .links { flex: 1; min-width: 0; }
+  #hotspot h1 { font-size: 96px; }
+  #hotspot .lead { font-size: 36px; line-height: 1.4; color: var(--ink-muted); margin: 32px 0 0; max-width: 1100px; }
+  #hotspot dl { display: grid; grid-template-columns: max-content 1fr; gap: 16px 40px; align-items: baseline; margin: 56px 0 0; }
+  #hotspot dt { font-size: 32px; color: var(--ink-muted); }
+  #hotspot dd { margin: 0; font: 800 64px/1.15 var(--sans); }
+  #hotspot .meldung { font-size: 30px; line-height: 1.45; font-weight: 700; color: var(--danger); white-space: pre-line; margin: 32px 0 0; max-width: 1200px; }
+  #hotspot .knoepfe { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 56px; }
+  #hotspot .knopf { font-size: 30px; line-height: 40px; padding: 20px 44px; }
+
   /* ---------- Kopf der Fragenfolien ---------- */
   .kopf { display: flex; justify-content: space-between; align-items: flex-end; gap: 48px; }
   .kopf .anzahl { flex: none; font-size: 28px; color: var(--ink-muted); white-space: nowrap; padding-bottom: 6px; }
@@ -247,19 +263,33 @@
 <div id="buehne">
   <div id="folien"></div>
   <div id="fuss">
-    <div class="miniqr"><img id="miniqr" alt="QR-Code zur Umfrage"></div>
-    <div class="urlbox"><div>Noch nicht dabei? Code scannen oder öffnen:</div><div class="url" id="fussurl"></div></div>
+    <div class="miniqr"><img class="umfrageqr" alt="QR-Code zur Umfrage"></div>
+    <div class="urlbox"><div>Noch nicht dabei? Code scannen oder öffnen:</div><div class="url umfrageurl"></div></div>
     <div class="rest"></div>
     <div id="live"><i></i><span id="livetext">live</span></div>
     <div class="nummer" id="nummer"></div>
   </div>
   <div id="toast" role="status"></div>
+  <div id="hotspot" role="dialog" aria-labelledby="hstitel">
+    <div class="links">
+      <p class="overline" id="hsschritt"></p>
+      <h1 id="hstitel"></h1>
+      <p class="lead" id="hstext"></p>
+      <dl id="hsdaten"><dt>WLAN</dt><dd id="hsname"></dd><dt>Passwort</dt><dd id="hspasswort"></dd></dl>
+      <p class="meldung" id="hsmeldung" role="alert" hidden></p>
+      <div class="knoepfe">
+        <button class="knopf" id="hsweiter" type="button"></button>
+        <button class="knopf zweit" id="hszu" type="button">Abbrechen</button>
+      </div>
+    </div>
+    <div class="qrkarte" id="hskarte"><img id="hsqr" alt="QR-Code zum WLAN"><div class="url">Schritt 1: WLAN</div></div>
+  </div>
   <div id="grossqr">
-    <div class="qrkarte"><img id="grossqrimg" alt="QR-Code zur Umfrage"><div class="url" id="grossurl"></div></div>
+    <div class="qrkarte"><img class="umfrageqr" alt="QR-Code zur Umfrage"><div class="url umfrageurl"></div></div>
     <p>Q oder Esc zum Schließen</p>
   </div>
 </div>
-<div id="hilfe">← → Folien · F Vollbild · Q großer QR-Code · ↑ ↓ Freitext scrollen · Klick auf Freitext = ausblenden · Doppelklick = Antworten schon vor der fünften zeigen · A ausgeblendete zeigen · E als CSV speichern · S zur Startseite</div>
+<div id="hilfe">← → Folien · F Vollbild · Q großer QR-Code · H Hotspot · ↑ ↓ Freitext scrollen · Klick auf Freitext = ausblenden · Doppelklick = Antworten schon vor der fünften zeigen · A ausgeblendete zeigen · E als CSV speichern · S zur Startseite</div>
 
 <script>
 (() => {
@@ -347,9 +377,12 @@
     z.append(zz, zw);
     l.append(lockup, el("p", "overline", config.kurs), el("h1", null, config.titel), el("p", "lead", config.folientext || "Scannt den Code – anonym, in einer Minute."), z);
     const k = el("div", "qrkarte");
-    const img = el("img"); img.src = "/qr.svg"; img.alt = "QR-Code zur Umfrage";
-    k.append(img, el("div", "url", config.anzeige));
-    f.append(l, k);
+    const img = el("img", "umfrageqr"); img.alt = "QR-Code zur Umfrage";
+    k.append(img, el("div", "url umfrageurl"));
+    const spalte = el("div", "qrspalte"), h = el("button", "knopf zweit hotspotknopf"); h.type = "button";
+    h.addEventListener("click", () => { h.blur(); hotspotZeigen(); });
+    spalte.append(k, h);
+    f.append(l, spalte);
     return { node: f, ohneQr: true, update: (s) => { zz.textContent = s.gesamt; zw.textContent = antwortenWort(s.gesamt) + " bisher"; } };
   }
 
@@ -999,9 +1032,7 @@
     if (config.art === "quiz") folien.push(bestenlisteFolie());
     folien.push(dankeFolie());
     folien.forEach(x => $("#folien").append(x.node));
-    $("#fussurl").textContent = config.anzeige;
-    $("#grossurl").textContent = config.anzeige;
-    $("#miniqr").src = "/qr.svg"; $("#grossqrimg").src = "/qr.svg";
+    adresseZeigen();
     zeigen(Number(location.hash.slice(1)) || 0);
   }
 
@@ -1014,6 +1045,69 @@
     $("#nummer").textContent = `${aktuell + 1} / ${folien.length}`;
     history.replaceState(null, "", "#" + aktuell);
   }
+
+  // Adresse und QR-Codes der Umfrage überall eintragen (ändert sich mit dem Hotspot)
+  function adresseZeigen() {
+    document.querySelectorAll(".umfrageurl").forEach(n => n.textContent = config.anzeige);
+    document.querySelectorAll(".umfrageqr").forEach(n => n.src = "/qr.svg?" + encodeURIComponent(config.anzeige));
+    document.querySelectorAll(".hotspotknopf").forEach(n => n.textContent = config.hotspot.an ? "Hotspot: WLAN-Code zeigen" : "Kein gemeinsames WLAN? Hotspot öffnen");
+  }
+
+  // ---------- Hotspot: erst fragen, dann WLAN-Code, dann Umfrage-Code ----------
+  let hsBeschaeftigt = false;
+  const hsOffen = () => $("#hotspot").classList.contains("an");
+  const hsMeldung = (t) => { $("#hsmeldung").textContent = t || ""; $("#hsmeldung").hidden = !t; };
+  function hotspotZeigen(meldung) {
+    const h = config.hotspot;
+    $("#grossqr").classList.remove("an");
+    $("#hotspot").classList.add("an");
+    $("#hsdaten").hidden = $("#hskarte").hidden = !h.an;
+    $("#hsweiter").disabled = $("#hszu").disabled = false;
+    hsMeldung(meldung);
+    if (h.an) {
+      $("#hsschritt").textContent = "Schritt 1 von 2";
+      $("#hstitel").textContent = "Kommt ins WLAN";
+      $("#hstext").textContent = "Scannt den Code mit der Kamera. Meldet das Handy „kein Internet“: trotzdem verbunden bleiben.";
+      $("#hsname").textContent = h.name; $("#hspasswort").textContent = h.passwort;
+      $("#hsqr").src = "/wlan.svg";
+      $("#hsweiter").textContent = "Alle sind im WLAN „" + h.name + "“";
+      $("#hszu").textContent = "Hotspot schließen";
+    } else {
+      $("#hsschritt").textContent = "Hotspot";
+      $("#hstitel").textContent = "Eigenes WLAN öffnen?";
+      $("#hstext").textContent = h.warnung + " Wer die Umfrage schon offen hat, muss danach neu scannen.";
+      $("#hsweiter").textContent = "Hotspot öffnen";
+      $("#hszu").textContent = "Abbrechen";
+    }
+  }
+  const hotspotZu = () => $("#hotspot").classList.remove("an");
+  async function hotspotSchalten(oeffnen) {
+    if (hsBeschaeftigt) return;
+    hsBeschaeftigt = true;
+    $("#hsweiter").disabled = $("#hszu").disabled = true;
+    hsMeldung("");
+    $("#hstext").textContent = oeffnen ? "Hotspot wird geöffnet … Fragt das System nach einem Passwort oder einer Erlaubnis, bitte bestätigen: Damit lässt die Firewall die Handys durch."
+      : "Hotspot wird geschlossen …";
+    let meldung = "", ok = false;
+    try {
+      const r = await post("/api/hotspot/" + (oeffnen ? "oeffnen" : "schliessen"), {});
+      ok = r.ok;
+      meldung = ok ? (await r.json()).hinweis : (await r.text()).trim();
+      const c = await fetch("/api/config");
+      if (c.ok) { config = await c.json(); adresseZeigen(); }
+    } catch { ok = false; meldung = "Das hat nicht geklappt. Läuft dicite! noch?"; }
+    hsBeschaeftigt = false;
+    if (ok && !oeffnen) { hotspotZu(); toast("Hotspot geschlossen"); }
+    else hotspotZeigen(meldung);
+  }
+  function hotspotWeiter() {
+    if (hsBeschaeftigt) return;
+    if (!config.hotspot.an) { hotspotSchalten(true); return; }
+    hotspotZu();
+    zeigen(0);   // Schritt 2: der Code zur Umfrage
+  }
+  $("#hsweiter").addEventListener("click", (e) => { e.currentTarget.blur(); hotspotWeiter(); });
+  $("#hszu").addEventListener("click", (e) => { e.currentTarget.blur(); config.hotspot.an ? hotspotSchalten(false) : hotspotZu(); });
 
   function aktualisieren() {
     if (!stand) return;
@@ -1045,12 +1139,22 @@
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
+    if (e.target.closest?.("button") && (k === " " || k === "enter")) return;   // der Knopf selbst reagiert
+    if (hsOffen()) {
+      if (k === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+      else if ((k === "escape" || k === "h") && !hsBeschaeftigt) hotspotZu();
+      else if (k === "enter") { e.preventDefault(); hotspotWeiter(); }
+      // Presenter: nur der Schritt vom WLAN-Code zur Umfrage, nie das Öffnen selbst
+      else if (["arrowright", "pagedown", " ", "n"].includes(k)) { e.preventDefault(); if (config.hotspot.an) hotspotWeiter(); }
+      return;
+    }
     if (["arrowright", "pagedown", " ", "enter", "n"].includes(k)) { e.preventDefault(); zeigen(aktuell + 1); }
     else if (["arrowleft", "pageup", "backspace", "p"].includes(k)) { e.preventDefault(); zeigen(aktuell - 1); }
     else if (k === "home") zeigen(0);
     else if (k === "end") zeigen(folien.length - 1);
     else if (k === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
     else if (k === "q") $("#grossqr").classList.toggle("an");
+    else if (k === "h") hotspotZeigen();
     else if (k === "escape") $("#grossqr").classList.remove("an");
     else if (k === "e") { location.href = "/api/export.csv"; toast("CSV-Datei wird gespeichert"); }
     else if (k === "s") location.href = "/";

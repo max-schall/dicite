@@ -42,6 +42,7 @@ type App struct {
 	eigene              map[string]bool // IP-Adressen dieses Rechners
 	qrCache             map[string][]byte
 	fenster, fensterGen int // offene Begrüßungsfenster
+	hotspot             hotspotZustand
 }
 
 func main() {
@@ -62,6 +63,8 @@ func main() {
 	if err := app.ordnerAnlegen(); err != nil {
 		abbruch("Der Datenordner konnte nicht angelegt werden: " + err.Error())
 	}
+
+	app.beiAbbruchAufraeumen()
 
 	if *ohneBrowser {
 		if err := app.serverStarten(); err != nil {

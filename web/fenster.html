@@ -39,7 +39,7 @@
   <section id="willkommen">
     <h1>Willkommen bei dicite!</h1>
     <p>Anonymes Feedback in Echtzeit: Alle antworten per Handy, die Ergebnisse erscheinen live auf den Folien.</p>
-    <p class="leise">Nach dem Start öffnet sich die Startseite im Browser. Laptop und Handys müssen im gleichen WLAN sein.</p>
+    <p class="leise">Nach dem Start öffnet sich die Startseite im Browser. Laptop und Handys müssen im gleichen WLAN sein. Gibt es keins, öffnet dicite! in der Präsentation einen Hotspot.</p>
     <p class="fehler" id="fehler" role="alert" hidden></p>
     <div class="unten">
       <button class="knopf" id="starten" type="button">dicite! starten</button>
@@ -53,7 +53,7 @@
       <span class="overline">Adresse für die Handys</span>
       <strong id="adresse"></strong>
     </div>
-    <p class="fehler" id="keinNetz" hidden>Kein Netzwerk gefunden – Handys können sich nicht verbinden. Bitte mit dem WLAN verbinden und dicite! neu starten.</p>
+    <p class="fehler" id="keinNetz" hidden>Kein Netzwerk gefunden – Handys können sich nicht verbinden. Mit dem WLAN verbinden und dicite! neu starten, oder in der Präsentation mit H einen Hotspot öffnen.</p>
     <p class="leise">Dieses Fenster offen lassen. Wird es geschlossen, endet dicite!. Alle Antworten sind gespeichert.</p>
     <div class="unten">
       <button class="knopf" id="startseite" type="button">Startseite öffnen</button>
@@ -120,7 +120,9 @@
     beendet();
   };
 
-  fetch("/api/fenster/status").then(r => r.json()).then(status).catch(() => {});
+  const abfragen = () => fetch("/api/fenster/status").then(r => r.json()).then(d => { if (!ende) status(d); }).catch(() => {});
+  abfragen();
+  setInterval(() => { if (!$("#laeuft").hidden) abfragen(); }, 5000);   // die Adresse wechselt mit dem Hotspot
 })();
 </script>
 </body>
